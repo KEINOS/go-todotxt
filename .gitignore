@@ -1,21 +1,37 @@
-# Binaries for programs and plugins
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
+# Ignore everything unless explicitly allowed below.
+*
 
-# Test binary, built with `go test -c`
-*.test
+# Root documentation, configuration, and Go module metadata
+!/.gitignore
+!/.editorconfig
+!/.golangci.yml
+!/LICENSE
+!/Makefile
+!/README.md
+!/go.mod
+!/go.sum
 
-# Output of the go coverage tool, specifically when used with LiteIDE
-*.out
+# GitHub configuration, workflows, and development scripts
+!/.github/
+!/.github/Dockerfile
+!/.github/SECURITY.md
+!/.github/*.yml
+!/.github/*.sh
+!/.github/workflows/
+!/.github/workflows/*.yml
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
+# Go packages and their documentation
+!/todo/
+!/todo/internal/
+!/todo/internal/segment/
+!/todo/internal/spec/
+!/todo/internal/task/
+!/todo/internal/todoparse/
+!/todo/**/*.go
+!/todo/**/README.md
+!/todo/internal/FORMAT_SPECS.md
 
-.vscode/
-
-# Go test files
-coverage.txt
-go-carpet-coverage*
+# Test fixtures
+!/todo/testdata/
+!/todo/testdata/*.txt
+!/todo/internal/testdata/
