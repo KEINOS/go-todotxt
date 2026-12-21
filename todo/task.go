@@ -1,6 +1,8 @@
 package todo
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"time"
 )
@@ -180,16 +182,57 @@ func (task *Task) HasProjects() bool {
 
 // String returns a complete task string in todo.txt format.
 //
-// Contexts, Projects and additional tags are alphabetically sorted,
-// and appended at the end in the following order:
-// Contexts, Projects, Tags
-//
-// For example:
-//
-//	"(A) 2013-07-23 Call Dad @Home @Phone +Family due:2013-07-31 customTag1:Important!"
+// For a parsed task, String preserves the original body when its text and tags
+// are unchanged. If the caller edits those fields directly, String formats the
+// current fields in the order returned by Segments.
 func (task Task) String() string {
-	segs := task.Segments()
+	if body, ok := task.originalBody(); ok {
+		var builder segmentBuilder
+		builder.addCompletedSegments(&task)
+		builder.addPrioritySegment(&task)
+		builder.addCreatedDateSegment(&task)
+		if body != "" {
+			builder.addBasic(SegmentTodoText, body)
+		}
+		return joinSegments(builder.segs)
+	}
 
+	return joinSegments(task.Segments())
+}
+
+// originalBody returns the source text after the status, priority, and dates.
+func (task Task) originalBody() (string, bool) {
+	if task.Original == "" {
+		return "", false
+	}
+
+	original, err := ParseTask(task.Original)
+	if err != nil || original.Todo != task.Todo ||
+		!slices.Equal(original.Contexts, task.Contexts) ||
+		!slices.Equal(original.Projects, task.Projects) ||
+		!maps.Equal(original.AdditionalTags, task.AdditionalTags) ||
+		!original.DueDate.Equal(task.DueDate) {
+		return "", false
+	}
+
+	body := original.Original
+	if original.HasCompletedDate() {
+		body = completedDateRx.ReplaceAllString(body, "")
+	} else if original.Completed {
+		body = completedRx.ReplaceAllString(body, "")
+	}
+
+	if original.HasPriority() {
+		body = priorityRx.ReplaceAllString(body, "")
+	}
+	if original.HasCreatedDate() {
+		body = createdDateRx.ReplaceAllString(body, "")
+	}
+
+	return body, true
+}
+
+func joinSegments(segs []*TaskSegment) string {
 	displays := make([]string, len(segs))
 	for i, seg := range segs {
 		displays[i] = seg.Display
