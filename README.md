@@ -153,9 +153,7 @@ Contributions are welcome. The unit tests can help you verify your changes.
     ```
 
 > [!WARNING]
-> Open pull requests against `main`. The `original` branch preserves a copy of
-> the [upstream repository](https://github.com/1set/todotxt) for reference and
-> upstream contributions.
+> Open pull requests against `main`. The `original` branch preserves a copy of the [upstream repository](https://github.com/1set/todotxt) for reference and upstream contributions.
 
 ## Build status
 
