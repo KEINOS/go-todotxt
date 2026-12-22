@@ -235,9 +235,12 @@ func (tasklist *TaskList) WriteToFile(file *os.File) error {
 }
 
 // WriteToPath writes a TaskList to the specified file (most likely called "todo.txt").
+// New files are created with owner-only read and write permissions.
 func (tasklist *TaskList) WriteToPath(filename string) error {
+	const privateFileMode = 0o600
+
 	return errors.Wrap(
-		os.WriteFile(filename, []byte(tasklist.String()), PermReadWrite),
+		os.WriteFile(filename, []byte(tasklist.String()), privateFileMode),
 		"failed to save task list to the path: "+filename,
 	)
 }

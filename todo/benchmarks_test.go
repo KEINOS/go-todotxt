@@ -16,8 +16,10 @@ import (
 
 func BenchmarkLoadFromPath(b *testing.B) {
 	b.ReportAllocs()
+
 	for range b.N {
-		if _, err := LoadFromPath(testInputTasklist); err != nil {
+		_, err := LoadFromPath(testInputTasklist)
+		if err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -30,7 +32,8 @@ func BenchmarkParseTask(b *testing.B) {
 	b.ResetTimer()
 
 	for range b.N {
-		if _, err := ParseTask(s); err != nil {
+		_, err := ParseTask(s)
+		if err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -70,7 +73,9 @@ func BenchmarkTaskList_Filter(b *testing.B) {
 	b.ResetTimer()
 
 	for range b.N {
-		_ = testTasklist.Filter(FilterNot(FilterCompleted)).Filter(FilterByPriority("A"), FilterByPriority("B"))
+		_ = testTasklist.
+			Filter(FilterNot(FilterCompleted)).
+			Filter(FilterByPriority("A"), FilterByPriority("B"))
 	}
 }
 
@@ -80,14 +85,18 @@ func BenchmarkTaskList_Sort(b *testing.B) {
 	require.NoError(b, err, "loading test tasklist failed during benchmark")
 
 	b.ReportAllocs()
+
 	working := make(TaskList, len(testTasklist))
+
 	b.ResetTimer()
+
 	for range b.N {
 		b.StopTimer()
 		copy(working, testTasklist)
 		b.StartTimer()
 
-		if err := working.Sort(SortPriorityAsc, SortCreatedDateAsc, SortTodoTextDesc); err != nil {
+		err := working.Sort(SortPriorityAsc, SortCreatedDateAsc, SortTodoTextDesc)
+		if err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -110,11 +119,13 @@ const benchmarkInlineTask = "(B) 2025-01-02 Read @home the notes +work before lu
 
 func BenchmarkTask_ParseAndString(b *testing.B) {
 	b.ReportAllocs()
+
 	for range b.N {
 		task, err := ParseTask(benchmarkInlineTask)
 		if err != nil {
 			b.Fatal(err)
 		}
+
 		_ = task.String()
 	}
 }
@@ -122,10 +133,12 @@ func BenchmarkTask_ParseAndString(b *testing.B) {
 func BenchmarkTask_StatusAndString(b *testing.B) {
 	task, err := ParseTask(benchmarkInlineTask)
 	require.NoError(b, err)
+
 	task.clock = &fakeClock{now: time.Date(2025, 1, 3, 0, 0, 0, 0, time.UTC)}
 
 	b.Run("Complete", func(b *testing.B) {
 		b.ReportAllocs()
+
 		for range b.N {
 			working := *task
 			working.Complete()
@@ -136,6 +149,7 @@ func BenchmarkTask_StatusAndString(b *testing.B) {
 	task.Complete()
 	b.Run("Reopen", func(b *testing.B) {
 		b.ReportAllocs()
+
 		for range b.N {
 			working := *task
 			working.Reopen()
@@ -158,13 +172,15 @@ func BenchmarkTask_Segments(b *testing.B) {
 func BenchmarkTaskList_LoadFromString(b *testing.B) {
 	data, err := os.ReadFile(testInputTasklist)
 	require.NoError(b, err)
+
 	input := string(data)
 	b.SetBytes(int64(len(input)))
 	b.ReportAllocs()
 	b.ResetTimer()
 
 	for range b.N {
-		if _, err := LoadFromString(input); err != nil {
+		_, err := LoadFromString(input)
+		if err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -172,6 +188,7 @@ func BenchmarkTaskList_LoadFromString(b *testing.B) {
 
 func BenchmarkTaskList_StringLarge(b *testing.B) {
 	const taskCount = 1000
+
 	tasks, err := LoadFromString(strings.Repeat(benchmarkInlineTask+"\n", taskCount))
 	require.NoError(b, err)
 	b.SetBytes(int64(taskCount * (len(benchmarkInlineTask) + len(NewLine))))
@@ -192,7 +209,8 @@ func BenchmarkTaskList_WriteToPath(b *testing.B) {
 	b.ResetTimer()
 
 	for range b.N {
-		if err := tasks.WriteToPath(path); err != nil {
+		err := tasks.WriteToPath(path)
+		if err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -201,8 +219,10 @@ func BenchmarkTaskList_WriteToPath(b *testing.B) {
 func BenchmarkTask_StringVariants(b *testing.B) {
 	parsed, err := ParseTask(benchmarkInlineTask)
 	require.NoError(b, err)
+
 	edited := *parsed
 	edited.Todo = "Review the notes"
+	//nolint:exhaustruct_v5 // missing fields are intentional
 	constructed := Task{Todo: "Review the notes", Contexts: []string{"home"}, Projects: []string{"work"}}
 
 	for _, tc := range []struct {
@@ -215,6 +235,7 @@ func BenchmarkTask_StringVariants(b *testing.B) {
 	} {
 		b.Run(tc.name, func(b *testing.B) {
 			b.ReportAllocs()
+
 			for range b.N {
 				_ = tc.task.String()
 			}
@@ -225,13 +246,17 @@ func BenchmarkTask_StringVariants(b *testing.B) {
 func BenchmarkTaskList_Remove(b *testing.B) {
 	tasks, err := LoadFromPath(testInputTasklist)
 	require.NoError(b, err)
+
 	target := tasks[len(tasks)/2]
 
 	b.Run("ByTask", func(b *testing.B) {
 		b.ReportAllocs()
+
 		for range b.N {
 			working := tasks
-			if err := working.RemoveTask(target); err != nil {
+
+			err := working.RemoveTask(target)
+			if err != nil {
 				b.Fatal(err)
 			}
 		}
@@ -239,9 +264,12 @@ func BenchmarkTaskList_Remove(b *testing.B) {
 
 	b.Run("ByID", func(b *testing.B) {
 		b.ReportAllocs()
+
 		for range b.N {
 			working := tasks
-			if err := working.RemoveTaskByID(target.ID); err != nil {
+
+			err := working.RemoveTaskByID(target.ID)
+			if err != nil {
 				b.Fatal(err)
 			}
 		}

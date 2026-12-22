@@ -328,7 +328,7 @@ func ExampleComponents_json() {
 func ExampleComponents_json_minimal() {
 	// Minimal task with only required fields
 	//
-	//nolint:exhaustruct // allow missing fields for example
+	//nolint:exhaustruct_v5 // allow missing fields for example
 	comp := todoparse.Components{
 		IsDone:        false,
 		IsCommentLine: false,

@@ -104,42 +104,17 @@ func Test_findInlineCommentPos(t *testing.T) {
 		allowedRunes []rune
 		expected     int
 	}{
-		{
-			name:         "comment at line start",
-			input:        "#note",
-			allowedRunes: nil,
-			expected:     0,
-		},
-		{
-			name:         "comment line but with leading spaces",
-			input:        "    # comment line",
-			allowedRunes: nil,
-			expected:     4,
-		},
-		{
-			name:         "comment separated by space",
-			input:        "milk #note",
-			allowedRunes: nil,
-			expected:     len("milk "),
-		},
-		{
-			name:         "hash embedded without whitespace",
-			input:        "milk#note",
-			allowedRunes: nil,
-			expected:     -1,
-		},
+		{name: "comment at line start", input: "#note", allowedRunes: nil, expected: 0},
+		{name: "comment line but with leading spaces", input: "    # comment line", allowedRunes: nil, expected: 4},
+		{name: "comment separated by space", input: "milk #note", allowedRunes: nil, expected: len("milk ")},
+		{name: "hash embedded without whitespace", input: "milk#note", allowedRunes: nil, expected: -1},
 		{
 			name:         "comment separated by tab when allowed",
 			input:        "milk\t#note",
 			allowedRunes: []rune{'\t'},
 			expected:     len("milk\t"),
 		},
-		{
-			name:         "tab not allowed keeps hash inside word",
-			input:        "milk\t#note",
-			allowedRunes: nil,
-			expected:     -1,
-		},
+		{name: "tab not allowed keeps hash inside word", input: "milk\t#note", allowedRunes: nil, expected: -1},
 	}
 
 	for _, test := range tests {
@@ -791,36 +766,12 @@ func TestParsed_offsetAfterSegments(t *testing.T) {
 		numSegments    int
 		expectedOffset int
 	}{
-		{
-			name:           "after 0 segments",
-			numSegments:    0,
-			expectedOffset: 0,
-		},
-		{
-			name:           "after 1 segment",
-			numSegments:    1,
-			expectedOffset: len("x  "),
-		},
-		{
-			name:           "after 2 segments",
-			numSegments:    2,
-			expectedOffset: len("x  2024-01-01 "),
-		},
-		{
-			name:           "after 3 segments",
-			numSegments:    3,
-			expectedOffset: len("x  2024-01-01 2024-01-01 "),
-		},
-		{
-			name:           "after all segments",
-			numSegments:    len(parsed.Segments),
-			expectedOffset: len(taskString),
-		},
-		{
-			name:           "after more than total segments",
-			numSegments:    len(parsed.Segments) + 5,
-			expectedOffset: notFound,
-		},
+		{name: "after 0 segments", numSegments: 0, expectedOffset: 0},
+		{name: "after 1 segment", numSegments: 1, expectedOffset: len("x  ")},
+		{name: "after 2 segments", numSegments: 2, expectedOffset: len("x  2024-01-01 ")},
+		{name: "after 3 segments", numSegments: 3, expectedOffset: len("x  2024-01-01 2024-01-01 ")},
+		{name: "after all segments", numSegments: len(parsed.Segments), expectedOffset: len(taskString)},
+		{name: "after more than total segments", numSegments: len(parsed.Segments) + 5, expectedOffset: notFound},
 	}
 
 	for index, test := range tests {
@@ -835,6 +786,14 @@ func TestParsed_offsetAfterSegments(t *testing.T) {
 				test.numSegments, test.expectedOffset, taskString)
 		})
 	}
+
+	checkMissingSegmentOffset(t)
+}
+
+func checkMissingSegmentOffset(t *testing.T) {
+	t.Helper()
+
+	const notFound = -1
 
 	t.Run("segment not found in original text", func(t *testing.T) {
 		t.Parallel()
@@ -876,35 +835,13 @@ func TestParsed_trimInlineComment(t *testing.T) {
 		expect   string
 	}{
 		{
-			name:     "inline comment is trimmed",
-			task:     "Task description # inline comment",
-			argument: "",
-			expect:   "Task description ",
+			name: "inline comment is trimmed", task: "Task description # inline comment",
+			argument: "", expect: "Task description ",
 		},
-		{
-			name:     "no comment returns original text",
-			task:     "Task description",
-			argument: "",
-			expect:   "Task description",
-		},
-		{
-			name:     "only comment becomes empty",
-			task:     "# comment",
-			argument: "",
-			expect:   "",
-		},
-		{
-			name:     "empty task stays empty",
-			task:     "",
-			argument: "",
-			expect:   "",
-		},
-		{
-			name:     "first comment wins when multiple",
-			task:     "Task # first # second",
-			argument: "",
-			expect:   "Task ",
-		},
+		{name: "no comment returns original text", task: "Task description", argument: "", expect: "Task description"},
+		{name: "only comment becomes empty", task: "# comment", argument: "", expect: ""},
+		{name: "empty task stays empty", task: "", argument: "", expect: ""},
+		{name: "first comment wins when multiple", task: "Task # first # second", argument: "", expect: "Task "},
 		{
 			name:     "hash within word is preserved",
 			task:     "visit site url:https://example.com/#fragment # remember to check",

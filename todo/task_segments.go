@@ -119,8 +119,7 @@ func (sb *segmentBuilder) addDueDateSegment(task *Task) {
 // Segments returns the task fields in their standard display order.
 // String can preserve the input order of the body of a parsed task.
 func (task *Task) Segments() []*TaskSegment {
-	//nolint:exhaustruct // segs field is initialized in add methods
-	segmentBuilder := &segmentBuilder{}
+	segmentBuilder := new(segmentBuilder)
 
 	segmentBuilder.addCompletedSegments(task)
 	segmentBuilder.addPrioritySegment(task)

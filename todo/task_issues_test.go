@@ -33,10 +33,14 @@ func Test_Issue21(t *testing.T) {
 func TestIssue21StatusChanges(t *testing.T) {
 	t.Parallel()
 
-	const input = "2025-01-02 testing @inline +project definition @testing time:0s"
-	const completed = "x 2025-01-03 " + input
+	const (
+		input     = "2025-01-02 testing @inline +project definition @testing time:0s"
+		completed = "x 2025-01-03 " + input
+	)
+
 	task, err := ParseTask(input)
 	require.NoError(t, err)
+
 	task.clock = &fakeClock{now: time.Date(2025, 1, 3, 0, 0, 0, 0, time.UTC)}
 	task.Complete()
 	assert.Equal(t, completed, task.String())
@@ -53,8 +57,10 @@ func TestIssue21FileRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	const input = "2025-01-02 read @home the notes +work before lunch"
+
 	tasks, err := LoadFromString(input)
 	require.NoError(t, err)
+
 	tasks[0].clock = &fakeClock{now: time.Date(2025, 1, 3, 0, 0, 0, 0, time.UTC)}
 	tasks[0].Complete()
 
@@ -78,6 +84,7 @@ func TestIssue21DirectFieldEdits(t *testing.T) {
 
 	task, err := ParseTask("read @home the notes +work before lunch")
 	require.NoError(t, err)
+
 	task.Todo = "Review the notes"
 	task.Contexts[0] = "office"
 	task.Projects[0] = "planning"

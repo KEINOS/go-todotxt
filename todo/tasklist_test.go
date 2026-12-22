@@ -195,7 +195,7 @@ func TestTaskList_AddTask(t *testing.T) {
 	// add selfmade task
 	createdDate := time.Now()
 
-	//nolint:exhaustruct // other fields are missing intentionally
+	//nolint:exhaustruct_v5 // other fields are missing intentionally
 	testTasklist.AddTask(&Task{
 		CreatedDate: createdDate,
 		Todo:        "Go shopping..",
@@ -219,7 +219,7 @@ func TestTaskList_AddTask_add_task_with_explicit_id(t *testing.T) {
 	const taskID = 64
 
 	// add task with explicit ID, AddTask() should ignore this!
-	//nolint:exhaustruct // missing fields are intentional
+	//nolint:exhaustruct_v5 // missing fields are intentional
 	testTasklist.AddTask(&Task{
 		ID: 101,
 	})

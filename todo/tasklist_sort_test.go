@@ -416,6 +416,12 @@ func TestTaskList_Sort_sort_by_multiple_flags(t *testing.T) {
 		checkTaskListOrder(t, actualTasklist, expectTasklist)
 	}
 
+	checkSortWithThreeFlags(t, actualTasklist)
+}
+
+func checkSortWithThreeFlags(t *testing.T, actualTasklist TaskList) {
+	t.Helper()
+
 	// SortPriorityAsc, SortCreatedDateAsc, SortTodoTextDesc combo
 	{
 		require.NoError(t, actualTasklist.Sort(SortPriorityAsc, SortCreatedDateAsc, SortTodoTextDesc),

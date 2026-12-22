@@ -191,13 +191,22 @@ func (task Task) String() string {
 		builder.addCompletedSegments(&task)
 		builder.addPrioritySegment(&task)
 		builder.addCreatedDateSegment(&task)
+
 		if body != "" {
 			builder.addBasic(SegmentTodoText, body)
 		}
+
 		return joinSegments(builder.segs)
 	}
 
 	return joinSegments(task.Segments())
+}
+
+// Task returns a complete task string in todo.txt format.
+//
+// It is an alias of String(). See *Task.String() for further information.
+func (task *Task) Task() string {
+	return task.String()
 }
 
 // originalBody returns the source text after the status, priority, and dates.
@@ -207,11 +216,7 @@ func (task Task) originalBody() (string, bool) {
 	}
 
 	original, err := ParseTask(task.Original)
-	if err != nil || original.Todo != task.Todo ||
-		!slices.Equal(original.Contexts, task.Contexts) ||
-		!slices.Equal(original.Projects, task.Projects) ||
-		!maps.Equal(original.AdditionalTags, task.AdditionalTags) ||
-		!original.DueDate.Equal(task.DueDate) {
+	if err != nil || !task.hasSameBodyFields(original) {
 		return "", false
 	}
 
@@ -225,11 +230,21 @@ func (task Task) originalBody() (string, bool) {
 	if original.HasPriority() {
 		body = priorityRx.ReplaceAllString(body, "")
 	}
+
 	if original.HasCreatedDate() {
 		body = createdDateRx.ReplaceAllString(body, "")
 	}
 
 	return body, true
+}
+
+// hasSameBodyFields reports whether the public fields still describe the original body.
+func (task Task) hasSameBodyFields(original *Task) bool {
+	return original.Todo == task.Todo &&
+		slices.Equal(original.Contexts, task.Contexts) &&
+		slices.Equal(original.Projects, task.Projects) &&
+		maps.Equal(original.AdditionalTags, task.AdditionalTags) &&
+		original.DueDate.Equal(task.DueDate)
 }
 
 func joinSegments(segs []*TaskSegment) string {
@@ -239,11 +254,4 @@ func joinSegments(segs []*TaskSegment) string {
 	}
 
 	return strings.Join(displays, " ")
-}
-
-// Task returns a complete task string in todo.txt format.
-//
-// It is an alias of String(). See *Task.String() for further information.
-func (task *Task) Task() string {
-	return task.String()
 }

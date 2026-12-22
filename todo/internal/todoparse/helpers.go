@@ -15,10 +15,10 @@ import (
 
 // findInlineCommentPos returns the position of inline comment in the original text.
 // Returns -1 if not found.
-func findInlineCommentPos(p *Parsed) int {
+func findInlineCommentPos(parsed *Parsed) int {
 	const notFound = -1
 
-	for index, char := range p.originalText {
+	for index, char := range parsed.originalText {
 		if char != spec.PrefixComment.Rune() {
 			continue
 		}
@@ -28,7 +28,7 @@ func findInlineCommentPos(p *Parsed) int {
 		}
 
 		// Check if previous char is space (to avoid '#' in words)
-		prevChar := rune(p.originalText[index-1])
+		prevChar := rune(parsed.originalText[index-1])
 		if !unicode.IsSpace(prevChar) {
 			continue // '#' is part of a word, skip
 		}
@@ -38,7 +38,7 @@ func findInlineCommentPos(p *Parsed) int {
 		}
 
 		// Check if prevChar is in allowed control chars and treat as space
-		if slices.Contains(p.allowedCtrlChars, prevChar) {
+		if slices.Contains(parsed.allowedCtrlChars, prevChar) {
 			return index
 		}
 	}

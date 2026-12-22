@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/KEINOS/go-todotxt/todo/internal/todoparse"
 	"github.com/KEINOS/go-todotxt/todo/internal/spec"
+	"github.com/KEINOS/go-todotxt/todo/internal/todoparse"
 	"github.com/stretchr/testify/require"
 )
 
@@ -63,44 +63,44 @@ func TestNew_fail_cases(t *testing.T) {
 		require.ErrorContains(t, err, "invalid task string: task contains control characters")
 		require.Nil(t, task)
 	})
+}
 
-	t.Run("step 3: apply manipulation options", func(t *testing.T) {
-		t.Parallel()
+func TestNew_fail_cases_ApplyOptions(t *testing.T) {
+	t.Parallel()
 
-		WithForcedError := func(tsk *Task) error {
-			if tsk.Parsed != nil {
-				return newError("forced error for testing step 3")
-			}
-
-			return nil
+	WithForcedError := func(tsk *Task) error {
+		if tsk.Parsed != nil {
+			return newError("forced error for testing step 3")
 		}
 
-		task, err := New("buy milk @shopC", WithForcedError)
-		require.Error(t, err)
+		return nil
+	}
 
-		require.ErrorContains(t, err, "forced error for testing step 3")
-		require.Nil(t, task)
-	})
+	task, err := New("buy milk @shopC", WithForcedError)
+	require.Error(t, err)
 
-	t.Run("step 4: option re-writes task string to invalid format", func(t *testing.T) {
-		t.Parallel()
+	require.ErrorContains(t, err, "forced error for testing step 3")
+	require.Nil(t, task)
+}
 
-		WithInvalidRewrite := func(tsk *Task) error {
-			if tsk.Parsed != nil {
-				invalidText := "invalid\ttask string !!!"
-				tsk.SetText(invalidText)
-			}
+func TestNew_fail_cases_InvalidRewrite(t *testing.T) {
+	t.Parallel()
 
-			return nil
+	WithInvalidRewrite := func(tsk *Task) error {
+		if tsk.Parsed != nil {
+			invalidText := "invalid\ttask string !!!"
+			tsk.SetText(invalidText)
 		}
 
-		task, err := New("buy milk @shopD", WithInvalidRewrite)
-		require.Error(t, err)
+		return nil
+	}
 
-		require.ErrorContains(t, err, "failed to apply initial options")
-		require.ErrorContains(t, err, "invalid task string: task contains control characters")
-		require.Nil(t, task)
-	})
+	task, err := New("buy milk @shopD", WithInvalidRewrite)
+	require.Error(t, err)
+
+	require.ErrorContains(t, err, "failed to apply initial options")
+	require.ErrorContains(t, err, "invalid task string: task contains control characters")
+	require.Nil(t, task)
 }
 
 func TestNew_error_scenarios(t *testing.T) {
@@ -200,45 +200,45 @@ func TestWithPriority_in_apply(t *testing.T) {
 		require.Equal(t, "(C) buy milk @shopC", task.String())
 		require.Equal(t, "C", task.Priority())
 	})
+}
 
-	t.Run("multiple priority applications in single Apply call", func(t *testing.T) {
-		t.Parallel()
+func TestWithPriority_in_apply_MultipleOptions(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("(A) buy milk @shopD")
-		require.NoError(t, err)
+	task, err := New("(A) buy milk @shopD")
+	require.NoError(t, err)
 
-		err = task.Apply(
-			WithPriority("B"),
-			WithPriority("C"), // final priority should be "C"
-		)
-		require.NoError(t, err)
+	err = task.Apply(
+		WithPriority("B"),
+		WithPriority("C"), // final priority should be "C"
+	)
+	require.NoError(t, err)
 
-		require.Equal(t, "(C) buy milk @shopD", task.String())
-		require.Equal(t, "C", task.Priority())
-	})
+	require.Equal(t, "(C) buy milk @shopD", task.String())
+	require.Equal(t, "C", task.Priority())
+}
 
-	t.Run("failure with bad option before WithPriority", func(t *testing.T) {
-		t.Parallel()
+func TestWithPriority_in_apply_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t") // not allowed control char
-			tsk2.isDirty = true
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t") // not allowed control char
+		tsk2.isDirty = true
 
-			return nil
-		}
+		return nil
+	}
 
-		task, err := New("(A) buy milk @shopE")
-		require.NoError(t, err)
+	task, err := New("(A) buy milk @shopE")
+	require.NoError(t, err)
 
-		err = task.Apply(
-			WithBadBehaviorOption,
-			WithPriority("B"),
-		)
-		require.Error(t, err)
+	err = task.Apply(
+		WithBadBehaviorOption,
+		WithPriority("B"),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err,
-			"failed to re-parse dirty task before setting priority")
-	})
+	require.ErrorContains(t, err,
+		"failed to re-parse dirty task before setting priority")
 }
 
 // ----------------------------------------------------------------------------
@@ -283,59 +283,59 @@ func TestWithoutPriority(t *testing.T) {
 		require.Equal(t, "buy milk @shopC", task.String())
 		require.Empty(t, task.Priority())
 	})
+}
 
-	t.Run("remove priority from completed task", func(t *testing.T) {
-		t.Parallel()
+func TestWithoutPriority_CompletedTask(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("x (C) 2024-01-15 buy milk @shopD")
-		require.NoError(t, err)
+	task, err := New("x (C) 2024-01-15 buy milk @shopD")
+	require.NoError(t, err)
 
-		err = task.Apply(WithoutPriority())
-		require.NoError(t, err)
+	err = task.Apply(WithoutPriority())
+	require.NoError(t, err)
 
-		require.Equal(t, "x 2024-01-15 buy milk @shopD", task.String())
-		require.Empty(t, task.Priority())
-		require.True(t, task.IsDone())
-	})
+	require.Equal(t, "x 2024-01-15 buy milk @shopD", task.String())
+	require.Empty(t, task.Priority())
+	require.True(t, task.IsDone())
+}
 
-	t.Run("add then remove priority in single Apply call", func(t *testing.T) {
-		t.Parallel()
+func TestWithoutPriority_AddThenRemove(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("buy milk @shopE")
-		require.NoError(t, err)
+	task, err := New("buy milk @shopE")
+	require.NoError(t, err)
 
-		err = task.Apply(
-			WithPriority("A"), // add
-			WithoutPriority(), // remove
-		)
-		require.NoError(t, err)
+	err = task.Apply(
+		WithPriority("A"), // add
+		WithoutPriority(), // remove
+	)
+	require.NoError(t, err)
 
-		require.Equal(t, "buy milk @shopE", task.String())
-		require.Empty(t, task.Priority())
-	})
+	require.Equal(t, "buy milk @shopE", task.String())
+	require.Empty(t, task.Priority())
+}
 
-	t.Run("failure with bad option before WithoutPriority", func(t *testing.T) {
-		t.Parallel()
+func TestWithoutPriority_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t") // not allowed control char
-			tsk2.isDirty = true
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t") // not allowed control char
+		tsk2.isDirty = true
 
-			return nil
-		}
+		return nil
+	}
 
-		task, err := New("(A) buy milk @shopE")
-		require.NoError(t, err)
+	task, err := New("(A) buy milk @shopE")
+	require.NoError(t, err)
 
-		err = task.Apply(
-			WithBadBehaviorOption,
-			WithoutPriority(),
-		)
-		require.Error(t, err)
+	err = task.Apply(
+		WithBadBehaviorOption,
+		WithoutPriority(),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err,
-			"failed to re-parse dirty task before removing priority")
-	})
+	require.ErrorContains(t, err,
+		"failed to re-parse dirty task before removing priority")
 }
 
 // ----------------------------------------------------------------------------
@@ -389,29 +389,29 @@ func TestWithContext(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("failure with bad option before WithContext", func(t *testing.T) {
-		t.Parallel()
+func TestWithContext_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t") // not allowed control char
-			tsk2.isDirty = true
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t") // not allowed control char
+		tsk2.isDirty = true
 
-			return nil
-		}
+		return nil
+	}
 
-		task, err := New("buy milk")
-		require.NoError(t, err)
+	task, err := New("buy milk")
+	require.NoError(t, err)
 
-		err = task.Apply(
-			WithBadBehaviorOption,
-			WithContext("shopE"),
-		)
-		require.Error(t, err)
+	err = task.Apply(
+		WithBadBehaviorOption,
+		WithContext("shopE"),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err,
-			"failed to re-parse dirty task before adding context")
-	})
+	require.ErrorContains(t, err,
+		"failed to re-parse dirty task before adding context")
 }
 
 func TestWithContext_make_comment_line_then_try_to_add_context(t *testing.T) {
@@ -491,56 +491,56 @@ func TestWithoutContext(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("make comment line then try to remove context", func(t *testing.T) {
-		t.Parallel()
+func TestWithoutContext_Comment(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk @shopF")
-		require.NoError(t, err)
+	tsk, err := New("buy milk @shopF")
+	require.NoError(t, err)
 
-		// Custom option that makes the task a comment line and marks it dirty.
-		WithUserCustomOption := func(tsk2 *Task) error {
-			if tsk2.IsCommentLine() {
-				return nil
-			}
-
-			tsk2.SetText(spec.PrefixComment.String() + tsk2.String())
-
+	// Custom option that makes the task a comment line and marks it dirty.
+	WithUserCustomOption := func(tsk2 *Task) error {
+		if tsk2.IsCommentLine() {
 			return nil
 		}
 
-		err = tsk.Apply(
-			WithUserCustomOption,    // makes as comment line
-			WithoutContext("shopX"), // should do nothing
-		)
-		require.NoError(t, err)
+		tsk2.SetText(spec.PrefixComment.String() + tsk2.String())
 
-		require.Equal(t, "#buy milk @shopF", tsk.String(),
-			"if the task is a comment line, it should do nothing when removing context")
-	})
+		return nil
+	}
 
-	t.Run("failure with bad option before WithoutContext", func(t *testing.T) {
-		t.Parallel()
+	err = tsk.Apply(
+		WithUserCustomOption,    // makes as comment line
+		WithoutContext("shopX"), // should do nothing
+	)
+	require.NoError(t, err)
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t") // not allowed control char
-			tsk2.isDirty = true
+	require.Equal(t, "#buy milk @shopF", tsk.String(),
+		"if the task is a comment line, it should do nothing when removing context")
+}
 
-			return nil
-		}
+func TestWithoutContext_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("buy milk @shopE")
-		require.NoError(t, err)
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t") // not allowed control char
+		tsk2.isDirty = true
 
-		err = task.Apply(
-			WithBadBehaviorOption,
-			WithoutContext("shopE"),
-		)
-		require.Error(t, err)
+		return nil
+	}
 
-		require.ErrorContains(t, err,
-			"failed to re-parse dirty task before removing context")
-	})
+	task, err := New("buy milk @shopE")
+	require.NoError(t, err)
+
+	err = task.Apply(
+		WithBadBehaviorOption,
+		WithoutContext("shopE"),
+	)
+	require.Error(t, err)
+
+	require.ErrorContains(t, err,
+		"failed to re-parse dirty task before removing context")
 }
 
 // ----------------------------------------------------------------------------
@@ -593,55 +593,55 @@ func TestWithProject(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("make comment line then try to add project", func(t *testing.T) {
-		t.Parallel()
+func TestWithProject_Comment(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		// Custom option that makes the task a comment line and marks it dirty.
-		WithUserCustomOption := func(tsk2 *Task) error {
-			if tsk2.IsCommentLine() {
-				return nil
-			}
-
-			tsk2.SetText(spec.PrefixComment.String() + tsk2.String())
-
+	// Custom option that makes the task a comment line and marks it dirty.
+	WithUserCustomOption := func(tsk2 *Task) error {
+		if tsk2.IsCommentLine() {
 			return nil
 		}
 
-		err = tsk.Apply(
-			WithUserCustomOption, // makes as comment line
-			WithProject("shopF"), // should do nothing
-		)
-		require.NoError(t, err)
+		tsk2.SetText(spec.PrefixComment.String() + tsk2.String())
 
-		require.Equal(t, "#buy milk", tsk.String(),
-			"if the task is a comment line, it should do nothing when adding project")
-	})
+		return nil
+	}
 
-	t.Run("failure with bad option before WithProject", func(t *testing.T) {
-		t.Parallel()
+	err = tsk.Apply(
+		WithUserCustomOption, // makes as comment line
+		WithProject("shopF"), // should do nothing
+	)
+	require.NoError(t, err)
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t") // not allowed control char
+	require.Equal(t, "#buy milk", tsk.String(),
+		"if the task is a comment line, it should do nothing when adding project")
+}
 
-			return nil
-		}
+func TestWithProject_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("buy milk")
-		require.NoError(t, err)
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t") // not allowed control char
 
-		err = task.Apply(
-			WithBadBehaviorOption,
-			WithProject("shopG"),
-		)
-		require.Error(t, err)
+		return nil
+	}
 
-		require.ErrorContains(t, err,
-			"failed to re-parse dirty task before adding project")
-	})
+	task, err := New("buy milk")
+	require.NoError(t, err)
+
+	err = task.Apply(
+		WithBadBehaviorOption,
+		WithProject("shopG"),
+	)
+	require.Error(t, err)
+
+	require.ErrorContains(t, err,
+		"failed to re-parse dirty task before adding project")
 }
 
 // ----------------------------------------------------------------------------
@@ -693,54 +693,54 @@ func TestWithoutProject(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("make comment line then try to remove project", func(t *testing.T) {
-		t.Parallel()
+func TestWithoutProject_Comment(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk +shopH")
-		require.NoError(t, err)
+	tsk, err := New("buy milk +shopH")
+	require.NoError(t, err)
 
-		// Custom option that makes the task a comment line and marks it dirty.
-		WithUserCustomOption := func(tsk2 *Task) error {
-			if tsk2.IsCommentLine() {
-				return nil
-			}
-
-			tsk2.SetText(spec.PrefixComment.String() + tsk2.String())
-
+	// Custom option that makes the task a comment line and marks it dirty.
+	WithUserCustomOption := func(tsk2 *Task) error {
+		if tsk2.IsCommentLine() {
 			return nil
 		}
 
-		err = tsk.Apply(
-			WithUserCustomOption,    // makes as comment line
-			WithoutProject("shopH"), // should do nothing
-		)
-		require.NoError(t, err)
+		tsk2.SetText(spec.PrefixComment.String() + tsk2.String())
 
-		require.Equal(t, "#buy milk +shopH", tsk.String(),
-			"if the task is a comment line, it should do nothing when removing project")
-	})
+		return nil
+	}
 
-	t.Run("failure with bad option before WithoutProject", func(t *testing.T) {
-		t.Parallel()
+	err = tsk.Apply(
+		WithUserCustomOption,    // makes as comment line
+		WithoutProject("shopH"), // should do nothing
+	)
+	require.NoError(t, err)
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t") // not allowed control char
+	require.Equal(t, "#buy milk +shopH", tsk.String(),
+		"if the task is a comment line, it should do nothing when removing project")
+}
 
-			return nil
-		}
+func TestWithoutProject_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("buy milk +shopI")
-		require.NoError(t, err)
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t") // not allowed control char
 
-		err = task.Apply(
-			WithBadBehaviorOption,
-			WithoutProject("shopI"),
-		)
-		require.Error(t, err)
+		return nil
+	}
 
-		require.ErrorContains(t, err, "failed to re-parse dirty task before removing project")
-	})
+	task, err := New("buy milk +shopI")
+	require.NoError(t, err)
+
+	err = task.Apply(
+		WithBadBehaviorOption,
+		WithoutProject("shopI"),
+	)
+	require.Error(t, err)
+
+	require.ErrorContains(t, err, "failed to re-parse dirty task before removing project")
 }
 
 // ----------------------------------------------------------------------------
@@ -793,45 +793,45 @@ func TestWithCompleted(t *testing.T) {
 		require.True(t, tsk.IsCompleted())
 		require.Empty(t, tsk.DateCompleted())
 	})
+}
 
-	t.Run("specific date provided", func(t *testing.T) {
-		t.Parallel()
+func TestWithCompleted_SpecificDate(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk", WithCompleted("2024-12-25"))
-		require.NoError(t, err)
+	tsk, err := New("buy milk", WithCompleted("2024-12-25"))
+	require.NoError(t, err)
 
-		require.Equal(t, "x 2024-12-25 buy milk", tsk.String())
-		require.Equal(t, "2024-12-25", tsk.DateCompleted())
-	})
+	require.Equal(t, "x 2024-12-25 buy milk", tsk.String())
+	require.Equal(t, "2024-12-25", tsk.DateCompleted())
+}
 
-	t.Run("via Apply", func(t *testing.T) {
-		t.Parallel()
+func TestWithCompleted_Apply(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		// Use WithCompleted with specific date instead of relying on TimeNow
-		err = tsk.Apply(WithCompleted("2024-07-15"))
-		require.NoError(t, err)
+	// Use WithCompleted with specific date instead of relying on TimeNow
+	err = tsk.Apply(WithCompleted("2024-07-15"))
+	require.NoError(t, err)
 
-		require.Equal(t, "x 2024-07-15 buy milk", tsk.String())
-		require.True(t, tsk.IsCompleted())
-	})
+	require.Equal(t, "x 2024-07-15 buy milk", tsk.String())
+	require.True(t, tsk.IsCompleted())
+}
 
-	t.Run("chained WithCompleted options should avoid duplicate markers", func(t *testing.T) {
-		t.Parallel()
+func TestWithCompleted_ChainedOptions(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		err = tsk.Apply(
-			WithCompleted("2024-01-01"),
-			WithCompleted("2024-02-02"),
-		)
-		require.NoError(t, err)
+	err = tsk.Apply(
+		WithCompleted("2024-01-01"),
+		WithCompleted("2024-02-02"),
+	)
+	require.NoError(t, err)
 
-		require.Equal(t, "x 2024-02-02 buy milk", tsk.String())
-	})
+	require.Equal(t, "x 2024-02-02 buy milk", tsk.String())
 }
 
 func TestWithCompleted_error_cases(t *testing.T) {
@@ -922,28 +922,28 @@ func TestWithKeyValue(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("failure with bad option before WithKeyValue", func(t *testing.T) {
-		t.Parallel()
+func TestWithKeyValue_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t")
-			tsk2.isDirty = true
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t")
+		tsk2.isDirty = true
 
-			return nil
-		}
+		return nil
+	}
 
-		err = tsk.Apply(
-			WithBadBehaviorOption,
-			WithKeyValue("due", "2024-12-25"),
-		)
-		require.Error(t, err)
+	err = tsk.Apply(
+		WithBadBehaviorOption,
+		WithKeyValue("due", "2024-12-25"),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err, "failed to re-parse dirty task before setting tag")
-	})
+	require.ErrorContains(t, err, "failed to re-parse dirty task before setting tag")
 }
 
 // ----------------------------------------------------------------------------
@@ -998,28 +998,28 @@ func TestWithoutKeyValue(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("failure with bad option before WithoutKeyValue", func(t *testing.T) {
-		t.Parallel()
+func TestWithoutKeyValue_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk due:2024-12-25")
-		require.NoError(t, err)
+	tsk, err := New("buy milk due:2024-12-25")
+	require.NoError(t, err)
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t")
-			tsk2.isDirty = true
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t")
+		tsk2.isDirty = true
 
-			return nil
-		}
+		return nil
+	}
 
-		err = tsk.Apply(
-			WithBadBehaviorOption,
-			WithoutKeyValue("due"),
-		)
-		require.Error(t, err)
+	err = tsk.Apply(
+		WithBadBehaviorOption,
+		WithoutKeyValue("due"),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err, "failed to re-parse dirty task before removing tag")
-	})
+	require.ErrorContains(t, err, "failed to re-parse dirty task before removing tag")
 }
 
 // ----------------------------------------------------------------------------
@@ -1061,45 +1061,45 @@ func TestWithIncomplete(t *testing.T) {
 		require.Equal(t, "buy milk", tsk.String())
 		require.False(t, tsk.IsCompleted())
 	})
+}
 
-	t.Run("Apply with WithCompleted then WithIncomplete should reopen", func(t *testing.T) {
-		t.Parallel()
+func TestWithIncomplete_ApplyAfterComplete(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		err = tsk.Apply(
-			WithCompleted("2024-03-10"),
-			WithIncomplete(),
-		)
-		require.NoError(t, err)
+	err = tsk.Apply(
+		WithCompleted("2024-03-10"),
+		WithIncomplete(),
+	)
+	require.NoError(t, err)
 
-		require.Equal(t, "buy milk", tsk.String())
-	})
+	require.Equal(t, "buy milk", tsk.String())
+}
 
-	t.Run("failure with bad option before WithIncomplete", func(t *testing.T) {
-		t.Parallel()
+func TestWithIncomplete_InvalidOption(t *testing.T) {
+	t.Parallel()
 
-		tsk1, err := New("x buy milk")
-		require.NoError(t, err)
+	tsk1, err := New("x buy milk")
+	require.NoError(t, err)
 
-		WithBadBehaviorOption := func(tsk2 *Task) error {
-			tsk2.SetText(tsk2.String() + "\t") // not allowed control char
-			tsk2.isDirty = true
+	WithBadBehaviorOption := func(tsk2 *Task) error {
+		tsk2.SetText(tsk2.String() + "\t") // not allowed control char
+		tsk2.isDirty = true
 
-			return nil
-		}
+		return nil
+	}
 
-		err = tsk1.Apply(
-			WithBadBehaviorOption, // bad option before WithIncomplete
-			WithIncomplete(),
-		)
-		require.Error(t, err)
+	err = tsk1.Apply(
+		WithBadBehaviorOption, // bad option before WithIncomplete
+		WithIncomplete(),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err, "failed to re-parse dirty task")
-		require.True(t, tsk1.isDirty,
-			"task should remain dirty after failed Apply") // sanity check
-	})
+	require.ErrorContains(t, err, "failed to re-parse dirty task")
+	require.True(t, tsk1.isDirty,
+		"task should remain dirty after failed Apply") // sanity check
 }
 
 // ----------------------------------------------------------------------------
@@ -1259,23 +1259,23 @@ func TestWithInlineComment(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("set bad task before WithInlineComment", func(t *testing.T) {
-		t.Parallel()
+func TestWithInlineComment_InvalidInput(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		tsk.SetText(tsk.String() + "\t") // not allowed control char
-		tsk.isDirty = true
+	tsk.SetText(tsk.String() + "\t") // not allowed control char
+	tsk.isDirty = true
 
-		err = tsk.Apply(
-			WithInlineComment("check discounts"),
-		)
-		require.Error(t, err)
+	err = tsk.Apply(
+		WithInlineComment("check discounts"),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err, "failed to re-parse dirty task before setting inline comment")
-	})
+	require.ErrorContains(t, err, "failed to re-parse dirty task before setting inline comment")
 }
 
 // ----------------------------------------------------------------------------
@@ -1330,24 +1330,24 @@ func TestWithoutInlineComment(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("set bad task before WithoutInlineComment", func(t *testing.T) {
-		t.Parallel()
+func TestWithoutInlineComment_InvalidInput(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		// set bad task text
-		tsk.SetText(tsk.String() + "\t")
-		tsk.isDirty = true
+	// set bad task text
+	tsk.SetText(tsk.String() + "\t")
+	tsk.isDirty = true
 
-		err = tsk.Apply(WithoutInlineComment())
-		require.Error(t, err,
-			"malformed task should cause error when removing inline comment")
+	err = tsk.Apply(WithoutInlineComment())
+	require.Error(t, err,
+		"malformed task should cause error when removing inline comment")
 
-		require.ErrorContains(t, err,
-			"failed to apply option")
-	})
+	require.ErrorContains(t, err,
+		"failed to apply option")
 }
 
 // ----------------------------------------------------------------------------
@@ -1403,22 +1403,22 @@ func TestWithDescription(t *testing.T) {
 			}
 		})
 	}
+}
 
-	t.Run("set bad task before WithDescription", func(t *testing.T) {
-		t.Parallel()
+func TestWithDescription_InvalidInput(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk")
-		require.NoError(t, err)
+	tsk, err := New("buy milk")
+	require.NoError(t, err)
 
-		tsk.SetText(tsk.String() + "\t") // not allowed control char
+	tsk.SetText(tsk.String() + "\t") // not allowed control char
 
-		err = tsk.Apply(
-			WithDescription("check discounts"),
-		)
-		require.Error(t, err)
+	err = tsk.Apply(
+		WithDescription("check discounts"),
+	)
+	require.Error(t, err)
 
-		require.ErrorContains(t, err, "failed to re-parse dirty task before setting description")
-	})
+	require.ErrorContains(t, err, "failed to re-parse dirty task before setting description")
 }
 
 // ============================================================================
@@ -1732,44 +1732,44 @@ func TestTask_RemovePriority(t *testing.T) {
 		require.Equal(t, "buy milk @shopB", task.String())
 		require.Empty(t, task.Priority())
 	})
+}
 
-	t.Run("remove priority from completed task", func(t *testing.T) {
-		t.Parallel()
+func TestTask_RemovePriority_CompletedTask(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("x (A) 2024-01-15 buy milk")
-		require.NoError(t, err)
+	task, err := New("x (A) 2024-01-15 buy milk")
+	require.NoError(t, err)
 
-		err = task.RemovePriority()
-		require.NoError(t, err)
+	err = task.RemovePriority()
+	require.NoError(t, err)
 
-		err = task.Apply()
-		require.NoError(t, err)
+	err = task.Apply()
+	require.NoError(t, err)
 
-		require.Equal(t, "x 2024-01-15 buy milk", task.String())
-		require.Empty(t, task.Priority())
-		require.True(t, task.IsDone())
-	})
+	require.Equal(t, "x 2024-01-15 buy milk", task.String())
+	require.Empty(t, task.Priority())
+	require.True(t, task.IsDone())
+}
 
-	t.Run("remove priority preserves other components", func(t *testing.T) {
-		t.Parallel()
+func TestTask_RemovePriority_PreserveComponents(t *testing.T) {
+	t.Parallel()
 
-		task, err := New("(B) buy @grocery +shopping due:2024-12-25")
-		require.NoError(t, err)
+	task, err := New("(B) buy @grocery +shopping due:2024-12-25")
+	require.NoError(t, err)
 
-		err = task.RemovePriority()
-		require.NoError(t, err)
+	err = task.RemovePriority()
+	require.NoError(t, err)
 
-		err = task.Apply()
-		require.NoError(t, err)
+	err = task.Apply()
+	require.NoError(t, err)
 
-		require.Equal(t, "buy @grocery +shopping due:2024-12-25", task.String())
-		require.Empty(t, task.Priority())
-		require.Equal(t, []string{"grocery"}, task.Contexts())
-		require.Equal(t, []string{"shopping"}, task.Projects())
-		require.Len(t, task.KeyValues(), 1)
-		require.Equal(t, "due", task.KeyValues()[0].Key)
-		require.Equal(t, "2024-12-25", task.KeyValues()[0].Value)
-	})
+	require.Equal(t, "buy @grocery +shopping due:2024-12-25", task.String())
+	require.Empty(t, task.Priority())
+	require.Equal(t, []string{"grocery"}, task.Contexts())
+	require.Equal(t, []string{"shopping"}, task.Projects())
+	require.Len(t, task.KeyValues(), 1)
+	require.Equal(t, "due", task.KeyValues()[0].Key)
+	require.Equal(t, "2024-12-25", task.KeyValues()[0].Value)
 }
 
 // ----------------------------------------------------------------------------
@@ -1890,40 +1890,40 @@ func TestSetTag_duplicate_keys(t *testing.T) {
 		}
 		require.Equal(t, expect, tsk.KeyValues())
 	})
+}
 
-	t.Run("RemoveTag removes first occurrence only", func(t *testing.T) {
-		t.Parallel()
+func TestSetTag_duplicate_keys_RemoveFirst(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("buy milk due:2024-11-01 due:2024-12-01")
-		require.NoError(t, err)
+	tsk, err := New("buy milk due:2024-11-01 due:2024-12-01")
+	require.NoError(t, err)
 
-		err = tsk.Apply(WithoutDueDate())
-		require.NoError(t, err)
+	err = tsk.Apply(WithoutDueDate())
+	require.NoError(t, err)
 
-		// Current behavior: only the first "due" is removed
-		require.Equal(t, "buy milk due:2024-12-01", tsk.String())
+	// Current behavior: only the first "due" is removed
+	require.Equal(t, "buy milk due:2024-12-01", tsk.String())
 
-		expect := []todoparse.KeyValue{
-			{Key: "due", Value: "2024-12-01"},
-		}
-		require.Equal(t, expect, tsk.KeyValues())
-	})
+	expect := []todoparse.KeyValue{
+		{Key: "due", Value: "2024-12-01"},
+	}
+	require.Equal(t, expect, tsk.KeyValues())
+}
 
-	t.Run("multiple different keys with duplicates", func(t *testing.T) {
-		t.Parallel()
+func TestSetTag_duplicate_keys_MultipleKeys(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("task url:http://a.com url:http://b.com tag:foo tag:bar")
-		require.NoError(t, err)
+	tsk, err := New("task url:http://a.com url:http://b.com tag:foo tag:bar")
+	require.NoError(t, err)
 
-		// KeyValues returns all values preserving order and duplicates
-		expect := []todoparse.KeyValue{
-			{Key: "url", Value: "http://a.com"},
-			{Key: "url", Value: "http://b.com"},
-			{Key: "tag", Value: "foo"},
-			{Key: "tag", Value: "bar"},
-		}
-		require.Equal(t, expect, tsk.KeyValues())
-	})
+	// KeyValues returns all values preserving order and duplicates
+	expect := []todoparse.KeyValue{
+		{Key: "url", Value: "http://a.com"},
+		{Key: "url", Value: "http://b.com"},
+		{Key: "tag", Value: "foo"},
+		{Key: "tag", Value: "bar"},
+	}
+	require.Equal(t, expect, tsk.KeyValues())
 }
 
 // ============================================================================
@@ -1971,45 +1971,49 @@ func TestTask_DirtyFlag(t *testing.T) {
 		require.Len(t, task.Segments, initialSegments)
 		require.False(t, task.isDirty)
 	})
+}
 
-	t.Run("Apply should reparse when dirty and reset flag", func(t *testing.T) {
-		t.Parallel()
+func TestTask_DirtyFlag_ApplyResetsFlag(t *testing.T) {
+	t.Parallel()
 
-		task, err := New(testString)
-		require.NoError(t, err)
+	const testString = "x (A) 2016-05-20 2016-04-30 measure space for +chapelShelving @chapel"
 
-		newText := "(B) Different task @context +project"
-		task.SetText(newText)
+	task, err := New(testString)
+	require.NoError(t, err)
 
-		require.True(t, task.isDirty)
+	newText := "(B) Different task @context +project"
+	task.SetText(newText)
 
-		err = task.Apply()
-		require.NoError(t, err)
+	require.True(t, task.isDirty)
 
-		require.Equal(t, newText, task.String())
-		require.Equal(t, "B", task.Priority())
-		require.False(t, task.isDirty)
-	})
+	err = task.Apply()
+	require.NoError(t, err)
 
-	t.Run("multiple text updates before Apply should only parse once", func(t *testing.T) {
-		t.Parallel()
+	require.Equal(t, newText, task.String())
+	require.Equal(t, "B", task.Priority())
+	require.False(t, task.isDirty)
+}
 
-		task, err := New(testString)
-		require.NoError(t, err)
+func TestTask_DirtyFlag_ApplyMultipleUpdates(t *testing.T) {
+	t.Parallel()
 
-		task.SetText("(A) First change")
-		task.SetText("(B) Second change")
-		task.SetText("(C) Final change")
+	const testString = "x (A) 2016-05-20 2016-04-30 measure space for +chapelShelving @chapel"
 
-		require.True(t, task.isDirty)
+	task, err := New(testString)
+	require.NoError(t, err)
 
-		err = task.Apply()
-		require.NoError(t, err)
+	task.SetText("(A) First change")
+	task.SetText("(B) Second change")
+	task.SetText("(C) Final change")
 
-		require.Equal(t, "(C) Final change", task.String())
-		require.Equal(t, "C", task.Priority())
-		require.False(t, task.isDirty)
-	})
+	require.True(t, task.isDirty)
+
+	err = task.Apply()
+	require.NoError(t, err)
+
+	require.Equal(t, "(C) Final change", task.String())
+	require.Equal(t, "C", task.Priority())
+	require.False(t, task.isDirty)
 }
 
 // ----------------------------------------------------------------------------
@@ -2112,56 +2116,56 @@ func TestTask_CompleteWithDate(t *testing.T) {
 		require.True(t, tsk.IsCompleted())
 		require.Empty(t, tsk.DateCompleted())
 	})
+}
 
-	t.Run("add date to completed task without date", func(t *testing.T) {
-		t.Parallel()
+func TestTask_CompleteWithDate_ExistingCompletion(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("x buy milk")
-		require.NoError(t, err)
+	tsk, err := New("x buy milk")
+	require.NoError(t, err)
 
-		err = tsk.CompleteWithDate("2024-06-15")
-		require.NoError(t, err)
+	err = tsk.CompleteWithDate("2024-06-15")
+	require.NoError(t, err)
 
-		err = tsk.Apply()
-		require.NoError(t, err)
+	err = tsk.Apply()
+	require.NoError(t, err)
 
-		require.Equal(t, "x 2024-06-15 buy milk", tsk.String())
-		require.Equal(t, "2024-06-15", tsk.DateCompleted())
-	})
+	require.Equal(t, "x 2024-06-15 buy milk", tsk.String())
+	require.Equal(t, "2024-06-15", tsk.DateCompleted())
+}
 
-	t.Run("complete task with priority - priority should move after x", func(t *testing.T) {
-		t.Parallel()
+func TestTask_CompleteWithDate_WithPriority(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("(A) buy milk")
-		require.NoError(t, err)
+	tsk, err := New("(A) buy milk")
+	require.NoError(t, err)
 
-		err = tsk.CompleteWithDate("2024-06-20")
-		require.NoError(t, err)
+	err = tsk.CompleteWithDate("2024-06-20")
+	require.NoError(t, err)
 
-		err = tsk.Apply()
-		require.NoError(t, err)
+	err = tsk.Apply()
+	require.NoError(t, err)
 
-		require.Equal(t, "x (A) 2024-06-20 buy milk", tsk.String())
-		require.Equal(t, "A", tsk.Priority())
-		require.Equal(t, "2024-06-20", tsk.DateCompleted())
-	})
+	require.Equal(t, "x (A) 2024-06-20 buy milk", tsk.String())
+	require.Equal(t, "A", tsk.Priority())
+	require.Equal(t, "2024-06-20", tsk.DateCompleted())
+}
 
-	t.Run("complete task with priority without date", func(t *testing.T) {
-		t.Parallel()
+func TestTask_CompleteWithDate_WithPriorityWithoutDate(t *testing.T) {
+	t.Parallel()
 
-		tsk, err := New("(B) buy milk")
-		require.NoError(t, err)
+	tsk, err := New("(B) buy milk")
+	require.NoError(t, err)
 
-		err = tsk.CompleteWithDate("")
-		require.NoError(t, err)
+	err = tsk.CompleteWithDate("")
+	require.NoError(t, err)
 
-		err = tsk.Apply()
-		require.NoError(t, err)
+	err = tsk.Apply()
+	require.NoError(t, err)
 
-		require.Equal(t, "x (B) buy milk", tsk.String())
-		require.Equal(t, "B", tsk.Priority())
-		require.True(t, tsk.IsCompleted())
-	})
+	require.Equal(t, "x (B) buy milk", tsk.String())
+	require.Equal(t, "B", tsk.Priority())
+	require.True(t, tsk.IsCompleted())
 }
 
 // ----------------------------------------------------------------------------
