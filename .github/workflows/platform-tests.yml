@@ -1,4 +1,4 @@
-# This workflow runs the unit test (`go test ./...`) on vaious platforms,
+# This workflow runs the unit test (`go test ./...`) on various platforms,
 # such as: Linux, macOS and Windows.
 name: PlatformTests
 on:
@@ -23,6 +23,9 @@ jobs:
           # Use cache if go.mod is not changed
           cache: true
       - name: Run unit test
+        env:
+          # The Go 1.22 internal linker omits LC_UUID, which modern macOS requires.
+          GOFLAGS: ${{ runner.os == 'macOS' && '-ldflags=-linkmode=external' || '' }}
         run: |
           go mod download
           go test -race -v ./...
