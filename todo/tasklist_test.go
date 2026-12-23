@@ -401,6 +401,15 @@ func TestTaskList_RemoveTask(t *testing.T) {
 	}
 }
 
+func TestTaskListRemoveTaskFromEmptyList(t *testing.T) {
+	t.Parallel()
+
+	var tasks TaskList
+
+	require.ErrorIs(t, tasks.RemoveTask(NewTask()), errTaskNotFound)
+	require.Nil(t, tasks)
+}
+
 func TestTaskList_read_errors(t *testing.T) {
 	t.Parallel()
 

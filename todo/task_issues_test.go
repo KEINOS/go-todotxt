@@ -117,3 +117,17 @@ func TestTaskStringUsesEditedOriginalAndTags(t *testing.T) {
 
 	require.Equal(t, "read the notes @home +work time:1s", task.String())
 }
+
+func TestParseTaskKeepsEmbeddedTagMarkers(t *testing.T) {
+	t.Parallel()
+
+	const input = "Email dev@example.com about C++ : follow-up"
+
+	task, err := ParseTask(input)
+	require.NoError(t, err)
+	require.Nil(t, task.Contexts)
+	require.Nil(t, task.Projects)
+	require.Nil(t, task.AdditionalTags)
+	require.Equal(t, input, task.Todo)
+	require.Equal(t, input, task.String())
+}
