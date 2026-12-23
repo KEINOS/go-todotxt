@@ -2,6 +2,7 @@ package todo
 
 import (
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -186,20 +187,37 @@ func (task *Task) HasProjects() bool {
 // are unchanged. If the caller edits those fields directly, String formats the
 // current fields in the order returned by Segments.
 func (task Task) String() string {
-	if body, ok := task.originalBody(); ok {
-		var builder segmentBuilder
-		builder.addCompletedSegments(&task)
-		builder.addPrioritySegment(&task)
-		builder.addCreatedDateSegment(&task)
-
-		if body != "" {
-			builder.addBasic(SegmentTodoText, body)
-		}
-
-		return joinSegments(builder.segs)
+	body, ok := task.originalBody()
+	if !ok {
+		return joinSegments(task.Segments())
 	}
 
-	return joinSegments(task.Segments())
+	// Status, completion date, priority, creation date, and original body.
+	var parts [5]string
+
+	fields := parts[:0]
+
+	if task.Completed {
+		fields = append(fields, "x")
+
+		if task.HasCompletedDate() {
+			fields = append(fields, task.CompletedDate.Format(DateLayout))
+		}
+	}
+
+	if task.showsPriority() {
+		fields = append(fields, "("+task.Priority+")")
+	}
+
+	if task.HasCreatedDate() {
+		fields = append(fields, task.CreatedDate.Format(DateLayout))
+	}
+
+	if body != "" {
+		fields = append(fields, body)
+	}
+
+	return strings.Join(fields, " ")
 }
 
 // Task returns a complete task string in todo.txt format.
@@ -207,6 +225,10 @@ func (task Task) String() string {
 // It is an alias of String(). See *Task.String() for further information.
 func (task *Task) Task() string {
 	return task.String()
+}
+
+func (task *Task) showsPriority() bool {
+	return task.HasPriority() && (!task.Completed || !RemoveCompletedPriority)
 }
 
 // originalBody returns the source text after the status, priority, and dates.
@@ -222,20 +244,29 @@ func (task Task) originalBody() (string, bool) {
 
 	body := original.Original
 	if original.HasCompletedDate() {
-		body = completedDateRx.ReplaceAllString(body, "")
+		body = stripMatchedPrefix(body, completedDateRx)
 	} else if original.Completed {
-		body = completedRx.ReplaceAllString(body, "")
+		body = stripMatchedPrefix(body, completedRx)
 	}
 
 	if original.HasPriority() {
-		body = priorityRx.ReplaceAllString(body, "")
+		body = stripMatchedPrefix(body, priorityRx)
 	}
 
 	if original.HasCreatedDate() {
-		body = createdDateRx.ReplaceAllString(body, "")
+		body = stripMatchedPrefix(body, createdDateRx)
 	}
 
 	return body, true
+}
+
+// stripMatchedPrefix removes the match of an anchored expression.
+func stripMatchedPrefix(text string, rx *regexp.Regexp) string {
+	if match := rx.FindStringIndex(text); match != nil {
+		return text[match[1]:]
+	}
+
+	return text
 }
 
 // hasSameBodyFields reports whether the public fields still describe the original body.

@@ -90,3 +90,44 @@ func TestIssue21DirectFieldEdits(t *testing.T) {
 	task.Projects[0] = "planning"
 	require.Equal(t, "Review the notes @office +planning", task.String())
 }
+
+func TestTaskStringKeepsCompletionLikeBody(t *testing.T) {
+	t.Parallel()
+
+	task, err := ParseTask("x 2025-01-02 x read @home the notes")
+	require.NoError(t, err)
+	require.Equal(t, "read the notes", task.Todo)
+	require.Equal(t, "x 2025-01-02 x read @home the notes", task.String())
+
+	task.Reopen()
+	require.Equal(t, "x read @home the notes", task.String())
+}
+
+func TestTaskStringUsesEditedOriginalAndTags(t *testing.T) {
+	t.Parallel()
+
+	task, err := ParseTask("read @home +work the notes time:0s")
+	require.NoError(t, err)
+
+	task.Original = "read +work @home the notes time:0s"
+	require.Equal(t, task.Original, task.String())
+
+	copied := *task
+	copied.AdditionalTags["time"] = "1s"
+
+	require.Equal(t, "read the notes @home +work time:1s", task.String())
+}
+
+func TestParseTaskKeepsEmbeddedTagMarkers(t *testing.T) {
+	t.Parallel()
+
+	const input = "Email dev@example.com about C++ : follow-up"
+
+	task, err := ParseTask(input)
+	require.NoError(t, err)
+	require.Nil(t, task.Contexts)
+	require.Nil(t, task.Projects)
+	require.Nil(t, task.AdditionalTags)
+	require.Equal(t, input, task.Todo)
+	require.Equal(t, input, task.String())
+}
