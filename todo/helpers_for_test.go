@@ -27,7 +27,7 @@ const (
 	testExpectedOutput                  = "testdata/expected_todo.txt"
 )
 
-var _ = func() interface{} {
+var _ = func() any {
 	RemoveCompletedPriority = false
 
 	return nil
@@ -35,13 +35,9 @@ var _ = func() interface{} {
 
 // It holds the tasklist for each test file. The lists will be loaded via
 // `testLoadFromPath`.
-//
-//nolint:gochecknoglobals // it is intentionally global
 var taskLists = map[string]TaskList{}
 
 // clientMutex is a mutex used to avoid concurrent map writes.
-//
-//nolint:gochecknoglobals // it is intentionally global
 var clientMutex struct {
 	sync.Mutex
 }
@@ -109,7 +105,7 @@ func testGetPathFileTemp(t *testing.T, pathSub string) string {
 	pathFileFull := filepath.Join(pathDirTemp, t.Name(), pathSub)
 	pathDirFull := filepath.Dir(pathFileFull)
 
-	require.NoError(t, os.MkdirAll(pathDirFull, PermReadWriteExec))
+	require.NoError(t, os.MkdirAll(pathDirFull, 0o750))
 
 	return pathFileFull
 }

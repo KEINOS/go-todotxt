@@ -1,14 +1,12 @@
 # This workflow updates the code coverage of Codecov.
 # It runs the unit test and pushes the measured code coverage analysis.
 name: "Codecov"
-
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
-
+    branches: [main]
 jobs:
   code-coverage:
     runs-on: ubuntu-latest
@@ -16,16 +14,13 @@ jobs:
       OS: 'ubuntu-latest'
       GO: '1'
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v4.4.0
+      - uses: actions/setup-go@v5.6.0
         with:
           go-version: '1.22'
           check-latest: true
-
       - run: go test -coverprofile coverage.txt ./...
-
-      - uses: codecov/codecov-action@v4
+      - uses: codecov/codecov-action@v4.6.0
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}

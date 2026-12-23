@@ -1,21 +1,11 @@
 package todo
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"time"
 )
-
-// Clock interface for time operations, allowing dependency injection for testing.
-type Clock interface {
-	Now() time.Time
-}
-
-// realClock implements Clock using the real time.
-type realClock struct{}
-
-func (realClock) Now() time.Time {
-	return time.Now()
-}
 
 // ----------------------------------------------------------------------------
 //  Type: Task
@@ -192,22 +182,24 @@ func (task *Task) HasProjects() bool {
 
 // String returns a complete task string in todo.txt format.
 //
-// Contexts, Projects and additional tags are alphabetically sorted,
-// and appended at the end in the following order:
-// Contexts, Projects, Tags
-//
-// For example:
-//
-//	"(A) 2013-07-23 Call Dad @Home @Phone +Family due:2013-07-31 customTag1:Important!"
+// For a parsed task, String preserves the original body when its text and tags
+// are unchanged. If the caller edits those fields directly, String formats the
+// current fields in the order returned by Segments.
 func (task Task) String() string {
-	segs := task.Segments()
+	if body, ok := task.originalBody(); ok {
+		var builder segmentBuilder
+		builder.addCompletedSegments(&task)
+		builder.addPrioritySegment(&task)
+		builder.addCreatedDateSegment(&task)
 
-	displays := make([]string, len(segs))
-	for i, seg := range segs {
-		displays[i] = seg.Display
+		if body != "" {
+			builder.addBasic(SegmentTodoText, body)
+		}
+
+		return joinSegments(builder.segs)
 	}
 
-	return strings.Join(displays, " ")
+	return joinSegments(task.Segments())
 }
 
 // Task returns a complete task string in todo.txt format.
@@ -215,4 +207,51 @@ func (task Task) String() string {
 // It is an alias of String(). See *Task.String() for further information.
 func (task *Task) Task() string {
 	return task.String()
+}
+
+// originalBody returns the source text after the status, priority, and dates.
+func (task Task) originalBody() (string, bool) {
+	if task.Original == "" {
+		return "", false
+	}
+
+	original, err := ParseTask(task.Original)
+	if err != nil || !task.hasSameBodyFields(original) {
+		return "", false
+	}
+
+	body := original.Original
+	if original.HasCompletedDate() {
+		body = completedDateRx.ReplaceAllString(body, "")
+	} else if original.Completed {
+		body = completedRx.ReplaceAllString(body, "")
+	}
+
+	if original.HasPriority() {
+		body = priorityRx.ReplaceAllString(body, "")
+	}
+
+	if original.HasCreatedDate() {
+		body = createdDateRx.ReplaceAllString(body, "")
+	}
+
+	return body, true
+}
+
+// hasSameBodyFields reports whether the public fields still describe the original body.
+func (task Task) hasSameBodyFields(original *Task) bool {
+	return original.Todo == task.Todo &&
+		slices.Equal(original.Contexts, task.Contexts) &&
+		slices.Equal(original.Projects, task.Projects) &&
+		maps.Equal(original.AdditionalTags, task.AdditionalTags) &&
+		original.DueDate.Equal(task.DueDate)
+}
+
+func joinSegments(segs []*TaskSegment) string {
+	displays := make([]string, len(segs))
+	for i, seg := range segs {
+		displays[i] = seg.Display
+	}
+
+	return strings.Join(displays, " ")
 }

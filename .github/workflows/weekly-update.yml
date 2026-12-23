@@ -14,34 +14,27 @@
 #     * You need add the "repo" scope to the token but no more.
 # =============================================================================
 name: Weekly Update
-
 on:
   workflow_dispatch:
   schedule:
     # Runs at 22:30 UTC on Sun (JST: AM 07:30 on every Monday)
     - cron: '30 22 * * SUN'
-
 jobs:
   automated_build:
     runs-on: ubuntu-latest
-
     permissions:
       contents: read
       packages: write
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v4.4.0
       - name: Update go.mod and go.sum on minimum supported Go env and run unit tests
         run: |
           make update_mod
-
       - name: Run unit tests on latest go
         run: |
           make test_latest
-
       - name: Create Pull Request on Change
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v7.0.11
         with:
-            token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+          token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}

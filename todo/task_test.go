@@ -7,6 +7,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// ----------------------------------------------------------------------------
+//  Helpers
+// ----------------------------------------------------------------------------
+
 // fakeClock is a test helper that implements the Clock interface.
 type fakeClock struct {
 	now time.Time
@@ -20,85 +24,24 @@ func (f *fakeClock) Now() time.Time {
 //  Tests: Constructors
 // ----------------------------------------------------------------------------
 
-//nolint:paralleltest // do not parallel to avoid race conditions
 func TestNewTask_default_state(t *testing.T) {
+	t.Parallel()
+
 	task := NewTask()
-
-	t.Run("ID", func(t *testing.T) {
-		expectID := 0
-		actualID := task.ID
-		require.Equal(t, expectID, actualID, "field ID failed to return expected ID")
-	})
-
-	t.Run("Original", func(t *testing.T) {
-		expectStrRaw := ""
-		actualStrRaw := task.Original
-		require.Equal(t, expectStrRaw, actualStrRaw, "field Original failed to return expected string")
-	})
-
-	t.Run("Todo", func(t *testing.T) {
-		expectTodo := ""
-		actualTodo := task.Todo
-		require.Equal(t, expectTodo, actualTodo, "field Todo failed to return expected string")
-	})
-
-	t.Run("HasPriority", func(t *testing.T) {
-		require.False(t, task.HasPriority(),
-			"method HasPriority failed to return false. the given task does not have a priority")
-	})
-
-	t.Run("HasProjects", func(t *testing.T) {
-		require.False(t, task.HasProjects(),
-			"method HasProjects failed to return false. the given task does not have projects")
-	})
-
-	t.Run("Projects", func(t *testing.T) {
-		expectLenProj := 0
-		actualLenProj := len(task.Projects)
-		require.Equal(t, expectLenProj, actualLenProj, "field Projects failed to return expected length")
-	})
-
-	t.Run("HasContexts", func(t *testing.T) {
-		require.False(t, task.HasContexts(),
-			"method HasContexts failed to return false. the given task does not have contexts")
-	})
-
-	t.Run("Contexts", func(t *testing.T) {
-		expectLenContexts := 0
-		actualLenContexts := len(task.Contexts)
-		require.Equal(t, expectLenContexts, actualLenContexts, "field Contexts failed to return expected length")
-	})
-
-	t.Run("HasAdditionalTags", func(t *testing.T) {
-		require.False(t, task.HasAdditionalTags(),
-			"method HasAdditionalTags failed to return false. the given task does not have additional tags")
-	})
-
-	t.Run("AdditionalTags", func(t *testing.T) {
-		expectLenTags := 0
-		actualLenTags := len(task.AdditionalTags)
-		require.Equal(t, expectLenTags, actualLenTags, "field AdditionalTags failed to return expected length")
-	})
-
-	t.Run("HasCreatedDate", func(t *testing.T) {
-		require.True(t, task.HasCreatedDate(),
-			"method HasCreatedDate failed to return true. newly created tasks are automatically assigned a creation date")
-	})
-
-	t.Run("HasCompletedDate", func(t *testing.T) {
-		require.False(t, task.HasCompletedDate(),
-			"method HasCompletedDate failed to return false. the given task does not have a completed date")
-	})
-
-	t.Run("HasDueDate", func(t *testing.T) {
-		require.False(t, task.HasDueDate(),
-			"method HasDueDate failed to return false. the given task does not have a due date")
-	})
-
-	t.Run("Completed", func(t *testing.T) {
-		require.False(t, task.Completed,
-			"field Completed failed to return false. the given task is not completed")
-	})
+	require.Zero(t, task.ID)
+	require.Empty(t, task.Original)
+	require.Empty(t, task.Todo)
+	require.False(t, task.HasPriority())
+	require.False(t, task.HasProjects())
+	require.Empty(t, task.Projects)
+	require.False(t, task.HasContexts())
+	require.Empty(t, task.Contexts)
+	require.False(t, task.HasAdditionalTags())
+	require.Empty(t, task.AdditionalTags)
+	require.True(t, task.HasCreatedDate())
+	require.False(t, task.HasCompletedDate())
+	require.False(t, task.HasDueDate())
+	require.False(t, task.Completed)
 }
 
 func TestNewTaskWithClock(t *testing.T) {
@@ -138,8 +81,8 @@ func Test_ParseTask(t *testing.T) {
 	t.Run("Task", func(t *testing.T) {
 		t.Parallel()
 
-		expectStr := "x (C) 2014-01-01 Create golang library documentation " +
-			"not::tag @Go +go-todotxt hello:world due:2014-01-12"
+		expectStr := "x (C) 2014-01-01 @Go due:2014-01-12 Create golang library documentation " +
+			"+go-todotxt  hello:world not::tag"
 		actualStr := task.Task()
 		require.Equal(t, expectStr, actualStr, "method Task failed to return expected string")
 	})
@@ -183,6 +126,13 @@ func Test_ParseTask(t *testing.T) {
 		require.Equal(t, expectPriority, actualPriority, "field Priority failed to return expected string")
 	})
 
+	checkParsedTaskAnnotations(t, task)
+	checkParsedTaskStatusAndDates(t, task)
+}
+
+func checkParsedTaskAnnotations(t *testing.T, task *Task) {
+	t.Helper()
+
 	t.Run("HasProjects", func(t *testing.T) {
 		t.Parallel()
 		require.True(t, task.HasProjects(), "method HasProjects failed to return true. the given task has projects")
@@ -222,6 +172,10 @@ func Test_ParseTask(t *testing.T) {
 		actualLenTag := len(task.AdditionalTags)
 		require.Equal(t, expectLenTag, actualLenTag, "field AdditionalTags failed to return expected length")
 	})
+}
+
+func checkParsedTaskStatusAndDates(t *testing.T, task *Task) {
+	t.Helper()
 
 	t.Run("Completed", func(t *testing.T) {
 		t.Parallel()
@@ -425,6 +379,12 @@ func TestTask_DueDate(t *testing.T) {
 			"task[%d] should not havebe due today but IsDueToday() returned true: %s", taskID, task.String())
 	})
 
+	checkRelativeDueDates(t)
+}
+
+func checkRelativeDueDates(t *testing.T) {
+	t.Helper()
+
 	t.Run("Overdue", func(t *testing.T) {
 		t.Parallel()
 
@@ -595,12 +555,6 @@ func TestTask_IsOverdue(t *testing.T) {
 		checkDueHours func(*Task) // optional function to check due hours
 	}{
 		{
-			taskID:        40,
-			expectOverdue: true,
-			modifyDueDate: nil,
-			checkDueHours: nil,
-		},
-		{
 			taskID:        41,
 			expectOverdue: false,
 			modifyDueDate: func(task *Task) {
@@ -638,12 +592,6 @@ func TestTask_IsOverdue(t *testing.T) {
 					42, dueHours, task.String())
 			},
 		},
-		{
-			taskID:        43,
-			expectOverdue: false,
-			modifyDueDate: nil,
-			checkDueHours: nil,
-		},
 	} {
 		task := testTasklist[test.taskID-1]
 
@@ -660,6 +608,14 @@ func TestTask_IsOverdue(t *testing.T) {
 	}
 }
 
+func TestTask_IsOverdue_StaticDates(t *testing.T) {
+	t.Parallel()
+
+	tasks := testLoadFromPath(t, testInputTask)
+	require.True(t, tasks[39].IsOverdue())
+	require.False(t, tasks[42].IsOverdue())
+}
+
 func TestTask_Complete(t *testing.T) {
 	t.Parallel()
 
@@ -670,48 +626,16 @@ func TestTask_Complete(t *testing.T) {
 		taskID           int
 		initialCompleted bool
 		initialHasDate   bool
-		expectCompleted  bool
-		expectHasDate    bool
 		expectDateFormat string // optional, for checking completed date
 	}{
-		{
-			taskID:           44,
-			initialCompleted: false,
-			initialHasDate:   false,
-			expectCompleted:  true,
-			expectHasDate:    true,
-			expectDateFormat: time.Now().Format(DateLayout),
-		},
-		{
-			taskID:           45,
-			initialCompleted: false,
-			initialHasDate:   false,
-			expectCompleted:  true,
-			expectHasDate:    true,
-			expectDateFormat: time.Now().Format(DateLayout),
-		},
-		{
-			taskID:           46,
-			initialCompleted: false,
-			initialHasDate:   false,
-			expectCompleted:  true,
-			expectHasDate:    true,
-			expectDateFormat: time.Now().Format(DateLayout),
-		},
-		{
-			taskID:           47,
-			initialCompleted: false,
-			initialHasDate:   false,
-			expectCompleted:  true,
-			expectHasDate:    true,
-			expectDateFormat: time.Now().Format(DateLayout),
-		},
+		{taskID: 44, initialCompleted: false, initialHasDate: false, expectDateFormat: time.Now().Format(DateLayout)},
+		{taskID: 45, initialCompleted: false, initialHasDate: false, expectDateFormat: time.Now().Format(DateLayout)},
+		{taskID: 46, initialCompleted: false, initialHasDate: false, expectDateFormat: time.Now().Format(DateLayout)},
+		{taskID: 47, initialCompleted: false, initialHasDate: false, expectDateFormat: time.Now().Format(DateLayout)},
 		{
 			taskID:           48,
 			initialCompleted: true,
 			initialHasDate:   true,
-			expectCompleted:  true,
-			expectHasDate:    true,
 			expectDateFormat: "2012-01-01", // already completed, date should not change
 		},
 	} {
@@ -726,9 +650,9 @@ func TestTask_Complete(t *testing.T) {
 		tmpTask.Complete() // close the task right now
 
 		// Check after Complete()
-		require.Equal(t, test.expectCompleted, tmpTask.Completed,
+		require.True(t, tmpTask.Completed,
 			"task[%d] after Complete() completed state mismatch: %s", test.taskID, tmpTask.String())
-		require.Equal(t, test.expectHasDate, tmpTask.HasCompletedDate(),
+		require.True(t, tmpTask.HasCompletedDate(),
 			"task[%d] after Complete() has date state mismatch: %s", test.taskID, tmpTask.String())
 
 		if test.expectDateFormat != "" {
@@ -746,53 +670,19 @@ func TestTask_Reopen(t *testing.T) {
 	testTasklist := testLoadFromPath(t, testInputTask)
 
 	for _, test := range []struct {
-		taskID               int
-		initialCompleted     bool
-		initialHasDate       bool
-		expectCompletedAfter bool
-		expectHasDateAfter   bool
+		taskID           int
+		initialCompleted bool
+		initialHasDate   bool
 	}{
+		{taskID: 49, initialCompleted: true, initialHasDate: false},
+		{taskID: 50, initialCompleted: true, initialHasDate: false},
+		{taskID: 51, initialCompleted: true, initialHasDate: true},
+		{taskID: 52, initialCompleted: true, initialHasDate: true},
+		{taskID: 53, initialCompleted: true, initialHasDate: true},
 		{
-			taskID:               49,
-			initialCompleted:     true,
-			initialHasDate:       false,
-			expectCompletedAfter: false,
-			expectHasDateAfter:   false,
-		},
-		{
-			taskID:               50,
-			initialCompleted:     true,
-			initialHasDate:       false,
-			expectCompletedAfter: false,
-			expectHasDateAfter:   false,
-		},
-		{
-			taskID:               51,
-			initialCompleted:     true,
-			initialHasDate:       true,
-			expectCompletedAfter: false,
-			expectHasDateAfter:   false,
-		},
-		{
-			taskID:               52,
-			initialCompleted:     true,
-			initialHasDate:       true,
-			expectCompletedAfter: false,
-			expectHasDateAfter:   false,
-		},
-		{
-			taskID:               53,
-			initialCompleted:     true,
-			initialHasDate:       true,
-			expectCompletedAfter: false,
-			expectHasDateAfter:   false,
-		},
-		{
-			taskID:               54,
-			initialCompleted:     false,
-			initialHasDate:       false,
-			expectCompletedAfter: false,
-			expectHasDateAfter:   false, // reopening uncompleted task
+			taskID:           54,
+			initialCompleted: false,
+			initialHasDate:   false,
 		},
 	} {
 		tmpTask := testTasklist[test.taskID-1]
@@ -806,9 +696,9 @@ func TestTask_Reopen(t *testing.T) {
 		tmpTask.Reopen() // reopen the task
 
 		// Check after Reopen()
-		require.Equal(t, test.expectCompletedAfter, tmpTask.Completed,
+		require.False(t, tmpTask.Completed,
 			"task[%d] after Reopen() completed state mismatch: %s", test.taskID, tmpTask.String())
-		require.Equal(t, test.expectHasDateAfter, tmpTask.HasCompletedDate(),
+		require.False(t, tmpTask.HasCompletedDate(),
 			"task[%d] after Reopen() has date state mismatch: %s", test.taskID, tmpTask.String())
 	}
 }
@@ -825,7 +715,7 @@ func TestTask_String(t *testing.T) {
 	}{
 		{taskID: 1, expectStr: "2013-02-22 Pick up milk @GroceryStore"},
 		{taskID: 2, expectStr: "x Download Todo.txt mobile app @Phone"},
-		{taskID: 3, expectStr: "(B) 2013-12-01 Outline chapter 5 @Computer +Novel Level:5 private:false due:2014-02-17"},
+		{taskID: 3, expectStr: "(B) 2013-12-01 private:false Outline chapter 5 +Novel @Computer Level:5 due:2014-02-17"},
 		{taskID: 4, expectStr: "x 2014-01-02 (B) 2013-12-30 Create golang library test cases @Go +go-todotxt"},
 		{taskID: 5, expectStr: "x 2014-01-03 2014-01-01 Create some more golang library test cases @Go +go-todotxt"},
 	} {

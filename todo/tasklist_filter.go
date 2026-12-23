@@ -9,7 +9,8 @@ package todo
 //
 //	For the Predicate type filters see the todo/filters.go file.
 func (tasklist TaskList) Filter(filter Predicate, filters ...Predicate) TaskList {
-	combined := []Predicate{filter}
+	combined := make([]Predicate, 1, 1+len(filters))
+	combined[0] = filter
 	combined = append(combined, filters...)
 
 	newList := []Task{}

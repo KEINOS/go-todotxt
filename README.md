@@ -1,21 +1,29 @@
 <!-- markdownlint-disable MD033 MD050 -->
 # go-todotxt
 
-[![go1.22+](https://img.shields.io/badge/Go-1.22+-blue?logo=go)](https://github.com/KEINOS/go-todotxt/blob/main/.github/workflows/unit-tests.yml#L81 "Supported versions")
+[![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/KEINOS/go-todotxt)](https://github.com/KEINOS/go-todotxt/blob/main/go.mod "Supported minimum version")
 [![Go Reference](https://pkg.go.dev/badge/github.com/KEINOS/go-todotxt.svg)](https://pkg.go.dev/github.com/KEINOS/go-todotxt/todo "View document")
 [![License](https://img.shields.io/github/license/KEINOS/go-todotxt)](https://github.com/KEINOS/go-todotxt/blob/master/LICENSE)
 
 `github.com/KEINOS/go-todotxt` is a Go package for parsing and editing todo.txt files, a [text format for task annotations](https://github.com/todotxt/todo.txt) designed by [Gina Trapani](https://github.com/ginatrapani).
 
-> __Note__: This package is based on the following packages with **custom user sort functionality**.
+> [!NOTE]
+> This package builds on the following projects and adds support for custom sorting.
 >
 > - [**todotxt**](https://github.com/1set/todotxt) from [Kevin Tang](https://github.com/vt128)
 > - [**go-todotxt**](https://github.com/JamesClonk/go-todotxt) from [Fabio Berchtold](https://github.com/JamesClonk)
 
+---
+
+> [!NOTE]
+>
+> - v1.2.1 fixes a bug that reordered task text or inline tags when a task's status changed ([#21](https://github.com/KEINOS/go-todotxt/issues/21)).
+> - v1.3.0 is planned to substantially rework the internals while preserving the existing public API.
+
 ## Usage
 
-```go
-// Download the package.
+```sh
+# Download the package.
 go get "github.com/KEINOS/go-todotxt"
 ```
 
@@ -27,7 +35,7 @@ import "github.com/KEINOS/go-todotxt/todo"
 ```go
 func Example() {
     // Load tasks from a string.
-    // You can also load from a file by using LoadFromFile().
+    // To load tasks from a file, use LoadFromFile().
     tasks, err := todo.LoadFromString(`
         (A) Call Mom @Phone +Family
         x (A) Schedule annual checkup +Health
@@ -36,16 +44,14 @@ func Example() {
         Pick up milk @GroceryStore
         Research self-publishing services +Novel @Computer
         x Download Todo.txt mobile app @Phone
-        (A) This is a task should be due before yesterday due:2020-11-15
+        (A) This task was due before yesterday due:2020-11-15
     `)
     if err != nil {
         log.Fatal(err)
     }
 
     // Add a new task.
-    // Note the order of project ("+Novel") and context ("@Computer") later
-    // in the output.
-    newTask, err := todo.ParseTask("(B) Outline chapter 5 +Novel @Computer")
+    newTask, err := todo.ParseTask("(B) Outline chapter 5 @Computer +Novel")
     if err != nil {
         log.Fatal(err)
     }
@@ -118,37 +124,38 @@ func ExampleTaskList_CustomSort() {
 
 ## Todo.txt format
 
-![](https://raw.githubusercontent.com/todotxt/todo.txt/master/description.svg)
+![Todo.txt format description](https://raw.githubusercontent.com/todotxt/todo.txt/master/description.svg "Todo.txt format description")
 
 - Image from: [https://github.com/todotxt/todo.txt](https://github.com/todotxt/todo.txt)
 
 ## Contributing
 
-[![go1.22+](https://img.shields.io/badge/Go-1.22+-blue?logo=go)](https://github.com/KEINOS/go-todotxt/blob/main/.github/workflows/unit-tests.yml#L81 "Supported versions")
+[![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/KEINOS/go-todotxt)](https://github.com/KEINOS/go-todotxt/blob/main/go.mod "Supported minimum version")
 [![Go Reference](https://pkg.go.dev/badge/github.com/KEINOS/go-todotxt.svg)](https://pkg.go.dev/github.com/KEINOS/go-todotxt/todo "View document")
 
-Any contribution for the better is welcome. We provide full code coverage of unit tests, so feel free to refactor or play around with the code.
+Contributions are welcome. The unit tests can help you verify your changes.
 
-- Branch to PR:
+- Pull request target:
   - `main` ([Draft PR](https://github.blog/2019-02-14-introducing-draft-pull-requests/) is recommended)
 - [Open an issue](https://github.com/KEINOS/go-todotxt/issues)
-  - Please attach a simple and reproducible test code if possible. This helps us alot and to fix the issue faster.
+  - Include a minimal reproducible example if possible so we can diagnose the issue faster.
 - [CI](https://en.wikipedia.org/wiki/Continuous_integration)/[CD](https://en.wikipedia.org/wiki/Continuous_delivery):
-  - The below tests will run on Push/Pull Request via GitHub Actions. You need to pass all the tests before requesting a review.
-    - Unit testing on various Go versions (1.22 ... latest)
-    - Unit testing on various platforms (Linux, macOS, Windows)
-    - Static analysis/lint check by [golangci-lint](https://golangci-lint.run/).
+  - GitHub Actions runs the following checks on pushes and pull requests. Make sure they pass before requesting a review.
+    - Unit tests on Go 1.22 through the latest release
+    - Unit tests on Linux, macOS, and Windows
+    - Static analysis with [golangci-lint](https://golangci-lint.run/).
       - Configuration: [.golangci.yml](./.golangci.yml)
-  - To **run tests locally**, we provide a convenient [Makefile](./Makefile). Please run the below command to run all the tests (`docker` and `compose` are required).
+  - To **run the checks locally**, use the [Makefile](./Makefile) with Docker and Docker Compose.
 
     ```bash
     # Runs unit tests on Go 1.22 to latest and `golangci-lint` check.
     make test
     ```
 
-> __Note__ : Please **DO NOT PR to the `original` branch** but to `main` branch. The branch `original` is simply a copy from the `master` branch of the [upstream repo](https://github.com/1set/todotxt). This is for the purpose of keeping the original code as is and contribute to the upstream.
+> [!WARNING]
+> Open pull requests against `main`. The `original` branch preserves a copy of the [upstream repository](https://github.com/1set/todotxt) for reference and upstream contributions.
 
-## Statuses
+## Build status
 
 [![UnitTests](https://github.com/KEINOS/go-todotxt/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/KEINOS/go-todotxt/actions/workflows/unit-tests.yml)
 [![golangci-lint](https://github.com/KEINOS/go-todotxt/actions/workflows/golangci-lint.yml/badge.svg)](https://github.com/KEINOS/go-todotxt/actions/workflows/golangci-lint.yml)
@@ -156,12 +163,11 @@ Any contribution for the better is welcome. We provide full code coverage of uni
 [![PlatformTests](https://github.com/KEINOS/go-todotxt/actions/workflows/platform-tests.yml/badge.svg)](https://github.com/KEINOS/go-todotxt/actions/workflows/platform-tests.yml "Tests on Win, macOS and Linux")
 
 [![codecov](https://codecov.io/gh/KEINOS/go-todotxt/branch/main/graph/badge.svg?token=JVY7WUeUFz)](https://codecov.io/gh/KEINOS/go-todotxt)
-[![Go Report Card](https://goreportcard.com/badge/github.com/KEINOS/go-todotxt)](https://goreportcard.com/report/github.com/KEINOS/go-todotxt)
 
 ## License and Credits
 
-- MIT License. Copyright (c) 2022 [KEINOS and the go-todotxt contributors](https://github.com/KEINOS/go-todotxt/graphs/contributors) with all the respect to Kevin Tang, Fabio Berchtold and Gina Trapani.
-- This package is based on the below packages and ideas:
-  - Mother/Upstream: [**todotxt**](https://github.com/1set/todotxt) authored by [Kevin Tang](https://github.com/vt128) @ [MIT](https://github.com/1set/todotxt/blob/master/LICENSE)
-  - Grand Mother/Most upstream: [**go-todotxt**](https://github.com/JamesClonk/go-todotxt) authored by [Fabio Berchtold](https://github.com/JamesClonk) @ [MPL-2.0](https://github.com/JamesClonk/go-todotxt/blob/master/LICENSE)
-  - Origin: [**todo.txt**](https://github.com/todotxt/todo.txt) is an awesome task format. Initially designed by [Gina Trapani](https://github.com/ginatrapani). @ [GPL-3.0](https://github.com/todotxt/todo.txt/blob/master/LICENSE)
+- MIT License. Copyright (c) 2022-2026 [KEINOS and the go-todotxt contributors](https://github.com/KEINOS/go-todotxt/graphs/contributors) with thanks to Kevin Tang, Fabio Berchtold and Gina Trapani.
+- This package draws on the following projects:
+  - Upstream: [**todotxt**](https://github.com/1set/todotxt) authored by [Kevin Tang](https://github.com/vt128) @ [MIT](https://github.com/1set/todotxt/blob/master/LICENSE)
+  - Earlier upstream: [**go-todotxt**](https://github.com/JamesClonk/go-todotxt) authored by [Fabio Berchtold](https://github.com/JamesClonk) @ [MPL-2.0](https://github.com/JamesClonk/go-todotxt/blob/master/LICENSE)
+  - Origin: [**todo.txt**](https://github.com/todotxt/todo.txt) is a task format designed by [Gina Trapani](https://github.com/ginatrapani). @ [GPL-3.0](https://github.com/todotxt/todo.txt/blob/master/LICENSE)
