@@ -17,8 +17,8 @@
 
 > [!NOTE]
 >
-> - v1.2.1 fixes a bug that reordered task text or inline tags when a task's status changed ([#21](https://github.com/KEINOS/go-todotxt/issues/21)).
-> - v1.3.0 is planned to substantially rework the internals while preserving the existing public API.
+> - v1.3.0 fixes a bug that reordered task text or inline tags when a task's status changed ([#21](https://github.com/KEINOS/go-todotxt/issues/21)).
+> - See the [v1.3.0 release notes](CHANGELOG.md#v130) for the new API and the change to file permissions.
 
 ## Usage
 

@@ -82,8 +82,8 @@ func (tasklist *TaskList) AddTask(task *Task) {
 }
 
 // Count returns the number of tasks in the TaskList.
-func (tasklist *TaskList) Count() int {
-	return len(*tasklist)
+func (tasklist TaskList) Count() int {
+	return len(tasklist)
 }
 
 /* TaskList.Filter() has been moved to tasklist_filter.go */
@@ -205,10 +205,10 @@ func (tasklist *TaskList) RemoveTaskByID(taskID int) error {
 /* TaskList.Sort() has been moved to tasklist_sort.go */
 
 // String returns a complete list of tasks in todo.txt format.
-func (tasklist *TaskList) String() string {
+func (tasklist TaskList) String() string {
 	var strBldr strings.Builder
 
-	for _, task := range *tasklist {
+	for _, task := range tasklist {
 		strBldr.WriteString(task.String())
 		strBldr.WriteString(NewLine)
 	}
