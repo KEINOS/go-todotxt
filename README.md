@@ -2,8 +2,8 @@
 # go-todotxt
 
 [![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/KEINOS/go-todotxt)](https://github.com/KEINOS/go-todotxt/blob/main/go.mod "Supported minimum version")
-[![Go Reference](https://pkg.go.dev/badge/github.com/KEINOS/go-todotxt.svg)](https://pkg.go.dev/github.com/KEINOS/go-todotxt/todo "View document")
-[![License](https://img.shields.io/github/license/KEINOS/go-todotxt)](https://github.com/KEINOS/go-todotxt/blob/master/LICENSE)
+[![Go Reference](https://pkg.go.dev/badge/github.com/KEINOS/go-todotxt.svg)](https://pkg.go.dev/github.com/KEINOS/go-todotxt/todo "Go package documentation")
+[![License](https://img.shields.io/github/license/KEINOS/go-todotxt)](https://github.com/KEINOS/go-todotxt/blob/main/LICENSE)
 
 `github.com/KEINOS/go-todotxt` is a Go package for parsing and editing todo.txt files, a [text format for task annotations](https://github.com/todotxt/todo.txt) designed by [Gina Trapani](https://github.com/ginatrapani).
 
@@ -18,18 +18,16 @@
 > [!NOTE]
 >
 > - v1.3.0 fixes a bug that reordered task text or inline tags when a task's status changed ([#21](https://github.com/KEINOS/go-todotxt/issues/21)).
-> - See the [v1.3.0 release notes](CHANGELOG.md#v130) for the new API and the change to file permissions.
 
 ## Requirements
 
-- Go 1.22 or later
-- Even tough the tests uses [Testify](https://github.com/stretchr/testify), the library itself uses only the Go standard library
+- Go 1.22 or later.
+- The library uses only the Go standard library. The tests use [Testify](https://github.com/stretchr/testify).
 
 ## Usage
 
 ```sh
-# Download the package.
-go get "github.com/KEINOS/go-todotxt"
+go get github.com/KEINOS/go-todotxt/todo
 ```
 
 ```go
@@ -40,7 +38,7 @@ import "github.com/KEINOS/go-todotxt/todo"
 ```go
 func Example() {
     // Load tasks from a string.
-    // To load tasks from a file, use LoadFromFile().
+    // To load tasks from a file path, use todo.LoadFromPath.
     tasks, err := todo.LoadFromString(`
         (A) Call Mom @Phone +Family
         x (A) Schedule annual checkup +Health
@@ -49,14 +47,14 @@ func Example() {
         Pick up milk @GroceryStore
         Research self-publishing services +Novel @Computer
         x Download Todo.txt mobile app @Phone
-        (A) This task was due before yesterday due:2020-11-15
+        (A) Review overdue paperwork due:2020-11-15
     `)
     if err != nil {
         log.Fatal(err)
     }
 
     // Add a new task.
-    newTask, err := todo.ParseTask("(B) Outline chapter 5 @Computer +Novel")
+    newTask, err := todo.ParseTask("(B) Outline +Novel chapter 5 @Computer")
     if err != nil {
         log.Fatal(err)
     }
@@ -90,7 +88,7 @@ func Example() {
     }
     // Output:
     // (A) Call Mom @Phone +Family
-    // (B) Outline chapter 5 @Computer +Novel
+    // (B) Outline +Novel chapter 5 @Computer
     // (C) Add cover sheets @Office +TPSReports
 }
 ```
@@ -131,31 +129,27 @@ func ExampleTaskList_CustomSort() {
 
 ![Todo.txt format description](https://raw.githubusercontent.com/todotxt/todo.txt/master/description.svg "Todo.txt format description")
 
-- Image from: [https://github.com/todotxt/todo.txt](https://github.com/todotxt/todo.txt)
+Image from the [todo.txt project](https://github.com/todotxt/todo.txt).
 
 ## Contributing
 
-[![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/KEINOS/go-todotxt)](https://github.com/KEINOS/go-todotxt/blob/main/go.mod "Supported minimum version")
-[![Go Reference](https://pkg.go.dev/badge/github.com/KEINOS/go-todotxt.svg)](https://pkg.go.dev/github.com/KEINOS/go-todotxt/todo "View document")
+- Open pull requests against `main`. The `original` branch preserves a copy of the [upstream repository](https://github.com/1set/todotxt) for reference and upstream contributions.
+- For ordinary bugs, [open an issue](https://github.com/KEINOS/go-todotxt/issues) and include a minimal example if possible. Follow the [security policy](.github/SECURITY.md) to report a vulnerability privately.
 
-Contributions are welcome. The unit tests can help you verify your changes.
+GitHub Actions runs race-enabled unit tests on the pinned Go 1.22 toolchain and the latest stable Go. Platform tests run on Ubuntu, macOS, and Windows. CI also runs [golangci-lint](https://golangci-lint.run/) and [govulncheck](https://go.dev/blog/vuln).
 
-- Branch to Pull request: `main`
-  - Do not PR to `original` branch. The `original` branch preserves a copy of the [upstream repository](https://github.com/1set/todotxt) for reference and upstream contributions.
-- [Open an issue](https://github.com/KEINOS/go-todotxt/issues)
-  - Include a minimal reproducible example if possible so we can diagnose the issue faster.
-- [CI](https://en.wikipedia.org/wiki/Continuous_integration)/[CD](https://en.wikipedia.org/wiki/Continuous_delivery):
-  - GitHub Actions runs the following checks on pushes and pull requests. Make sure they pass before requesting a review.
-    - Unit tests on Go 1.22 through the latest release
-    - Unit tests on Linux, macOS, and Windows
-    - Static analysis with [golangci-lint](https://golangci-lint.run/).
-      - Configuration: [.golangci.yml](./.golangci.yml)
-  - To **run the checks locally**, install Go 1.22 or later, a C compiler for race detection, and [golangci-lint](https://golangci-lint.run/). The [Makefile](./Makefile) tests both the pinned minimum toolchain and your installed Go version.
+To run the unit tests and lint locally, install Go 1.22 or later, a C compiler for race detection, and golangci-lint. The [Makefile](./Makefile) checks both the pinned minimum toolchain and your installed Go version.
 
-    ```bash
-    # Runs unit tests on Go 1.22 to latest and `golangci-lint` check.
-    make test
-    ```
+```sh
+make test
+```
+
+To run the vulnerability scan locally, install govulncheck and run the same check as CI.
+
+```sh
+go install golang.org/x/vuln/cmd/govulncheck@latest
+make vuln
+```
 
 ## Build status
 
