@@ -103,6 +103,10 @@ func WriteToPath(tasklist *TaskList, filename string) error {
 // It will collect projects/contexts from txtOrig and returns them as a slice.
 func getSlice(txtOrig string, rx *regexp.Regexp) []string {
 	matches := rx.FindAllStringSubmatch(txtOrig, -1)
+	if len(matches) == 0 {
+		return nil
+	}
+
 	slice := make([]string, 0, len(matches))
 	seen := make(map[string]bool, len(matches))
 
@@ -166,11 +170,11 @@ func lessStrings(a, b []string) bool {
 
 func parseAdditionalTags(txtOrig string, task *Task) error {
 	matches := addonTagRx.FindAllStringSubmatch(txtOrig, -1)
+	if len(matches) == 0 {
+		return nil
+	}
 
 	var tags map[string]string
-	if len(matches) > 0 {
-		tags = make(map[string]string, len(matches))
-	}
 
 	for _, match := range matches {
 		key, value := match[2], match[3]
@@ -183,15 +187,15 @@ func parseAdditionalTags(txtOrig string, task *Task) error {
 			}
 
 			task.DueDate = date
-		} else if isNotEmpty(key) && isNotEmpty(value) {
-			// add other tags rather than due date to the map
-			tags[key] = value
-		}
-	}
 
-	// If no additional tags were added (only due or none), set to nil
-	if tags != nil && len(tags) == 0 {
-		tags = nil
+			continue
+		}
+
+		if tags == nil {
+			tags = make(map[string]string, len(matches))
+		}
+
+		tags[key] = value
 	}
 
 	task.AdditionalTags = tags
@@ -204,8 +208,8 @@ func parseCompleted(txtOrig string, task *Task) error {
 	task.Completed = true
 
 	// Check for completed date
-	if completedDateRx.MatchString(txtOrig) {
-		date, err := parseTime(completedDateRx.FindStringSubmatch(txtOrig)[1])
+	if match := completedDateRx.FindStringSubmatch(txtOrig); match != nil {
+		date, err := parseTime(match[1])
 		if err != nil {
 			return wrapErr(err, "failed to parse completed date")
 		}
@@ -215,28 +219,35 @@ func parseCompleted(txtOrig string, task *Task) error {
 
 	/* Remove from Todo text */
 	// Strip CompletedDate first, otherwise it wouldn't match anymore (^x date...)
-	task.Todo = completedDateRx.ReplaceAllString(task.Todo, emptyStr)
+	task.Todo = stripMatchedPrefix(task.Todo, completedDateRx)
 	// Strip 'x '
-	task.Todo = completedRx.ReplaceAllString(task.Todo, emptyStr)
+	task.Todo = stripMatchedPrefix(task.Todo, completedRx)
 
 	return nil
 }
 
 func parseCreatedDate(txtOrig string, task *Task) error {
-	date, err := parseTime(createdDateRx.FindStringSubmatch(txtOrig)[2])
+	match := createdDateRx.FindStringSubmatch(txtOrig)
+	if match == nil {
+		return nil
+	}
+
+	date, err := parseTime(match[2])
 	if err != nil {
 		return wrapErr(err, "failed to parse time of created date")
 	}
 
 	task.CreatedDate = date
-	task.Todo = createdDateRx.ReplaceAllString(task.Todo, emptyStr) // Remove from Todo text
+	task.Todo = stripMatchedPrefix(task.Todo, createdDateRx)
 
 	return nil
 }
 
 func parsePriority(txtOrig string, task *Task) {
-	task.Priority = priorityRx.FindStringSubmatch(txtOrig)[2]
-	task.Todo = priorityRx.ReplaceAllString(task.Todo, emptyStr) // Remove from Todo text
+	if match := priorityRx.FindStringSubmatch(txtOrig); match != nil {
+		task.Priority = match[2]
+		task.Todo = stripMatchedPrefix(task.Todo, priorityRx)
+	}
 }
 
 // parseTime parses a string as a local time into a time.Time struct.

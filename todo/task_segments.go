@@ -50,7 +50,7 @@ func (sb *segmentBuilder) addCompletedSegments(task *Task) {
 
 // addPrioritySegment adds priority segment.
 func (sb *segmentBuilder) addPrioritySegment(task *Task) {
-	if task.HasPriority() && (!task.Completed || !RemoveCompletedPriority) {
+	if task.showsPriority() {
 		sb.addWithDisplay(SegmentPriority, task.Priority, fmt.Sprintf("(%s)", task.Priority))
 	}
 }

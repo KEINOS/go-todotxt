@@ -155,12 +155,18 @@ func (tasklist *TaskList) LoadFromPath(filename string) error {
 // as the given Task.
 // Returns an error if no Task was removed.
 func (tasklist *TaskList) RemoveTask(task Task) error {
+	if len(*tasklist) == 0 {
+		return errTaskNotFound
+	}
+
+	target := task.String()
+
 	var newList TaskList
 
 	found := false
 
 	for _, t := range *tasklist {
-		if t.String() != task.String() {
+		if t.String() != target {
 			newList = append(newList, t)
 		} else {
 			found = true

@@ -32,7 +32,7 @@ func (p *taskParser) parse() (*Task, error) {
 		return nil, err
 	}
 
-	p.parsePriority()
+	parsePriority(p.text, p.task)
 
 	err = p.parseCreatedDate()
 	if err != nil {
@@ -64,51 +64,42 @@ func (p *taskParser) parseCompleted() error {
 	return nil
 }
 
-// parsePriority checks and parses the priority.
-func (p *taskParser) parsePriority() {
-	if priorityRx.MatchString(p.text) {
-		parsePriority(p.text, p.task)
-	}
-}
-
 // parseCreatedDate checks and parses the created date.
 func (p *taskParser) parseCreatedDate() error {
-	if createdDateRx.MatchString(p.text) {
-		err := parseCreatedDate(p.text, p.task)
-		if err != nil {
-			return wrapErr(err, "failed to parse created date")
-		}
-	}
-
-	return nil
+	return wrapErr(parseCreatedDate(p.text, p.task), "failed to parse created date")
 }
 
 // parseContexts checks and parses contexts.
 func (p *taskParser) parseContexts() {
-	if contextRx.MatchString(p.text) {
-		p.task.Contexts = getSlice(p.text, contextRx)
+	if !strings.Contains(p.text, contextPrefix) {
+		return
+	}
+
+	p.task.Contexts = getSlice(p.text, contextRx)
+	if len(p.task.Contexts) > 0 {
 		p.task.Todo = contextRx.ReplaceAllString(p.task.Todo, emptyStr)
 	}
 }
 
 // parseProjects checks and parses projects.
 func (p *taskParser) parseProjects() {
-	if projectRx.MatchString(p.text) {
-		p.task.Projects = getSlice(p.text, projectRx)
+	if !strings.Contains(p.text, projectPrefix) {
+		return
+	}
+
+	p.task.Projects = getSlice(p.text, projectRx)
+	if len(p.task.Projects) > 0 {
 		p.task.Todo = projectRx.ReplaceAllString(p.task.Todo, emptyStr)
 	}
 }
 
 // parseAdditionalTags checks and parses additional tags.
 func (p *taskParser) parseAdditionalTags() error {
-	if addonTagRx.MatchString(p.text) {
-		err := parseAdditionalTags(p.text, p.task)
-		if err != nil {
-			return wrapErr(err, "failed to parse additional tags")
-		}
+	if !strings.Contains(p.text, ":") {
+		return nil
 	}
 
-	return nil
+	return wrapErr(parseAdditionalTags(p.text, p.task), "failed to parse additional tags")
 }
 
 // finalizeTodo trims whitespaces from the Todo text.
