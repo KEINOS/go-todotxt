@@ -2,8 +2,6 @@ package todo
 
 import (
 	"sort"
-
-	"github.com/pkg/errors"
 )
 
 // ----------------------------------------------------------------------------
@@ -45,7 +43,7 @@ func (tasklist *TaskList) Sort(flag TaskSortByType, flags ...TaskSortByType) err
 		case SortProjectAsc, SortProjectDesc:
 			tasklist.sortByProject(flag)
 		default:
-			return errors.New("unrecognized sort option")
+			return errUnrecognizedSortOption
 		}
 	}
 

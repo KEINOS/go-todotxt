@@ -2,8 +2,6 @@ package todo
 
 import (
 	"strings"
-
-	"github.com/pkg/errors"
 )
 
 // taskParser handles parsing of a todo.txt task string into a Task struct.
@@ -59,7 +57,7 @@ func (p *taskParser) parseCompleted() error {
 	if completedRx.MatchString(p.text) {
 		err := parseCompleted(p.text, p.task)
 		if err != nil {
-			return errors.Wrap(err, "failed to parse completed status")
+			return wrapErr(err, "failed to parse completed status")
 		}
 	}
 
@@ -78,7 +76,7 @@ func (p *taskParser) parseCreatedDate() error {
 	if createdDateRx.MatchString(p.text) {
 		err := parseCreatedDate(p.text, p.task)
 		if err != nil {
-			return errors.Wrap(err, "failed to parse created date")
+			return wrapErr(err, "failed to parse created date")
 		}
 	}
 
@@ -106,7 +104,7 @@ func (p *taskParser) parseAdditionalTags() error {
 	if addonTagRx.MatchString(p.text) {
 		err := parseAdditionalTags(p.text, p.task)
 		if err != nil {
-			return errors.Wrap(err, "failed to parse additional tags")
+			return wrapErr(err, "failed to parse additional tags")
 		}
 	}
 

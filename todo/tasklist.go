@@ -5,8 +5,6 @@ import (
 	"io"
 	"os"
 	"strings"
-
-	"github.com/pkg/errors"
 )
 
 // ----------------------------------------------------------------------------
@@ -31,7 +29,7 @@ func LoadFromFile(file io.Reader) (TaskList, error) {
 
 	err := tasklist.LoadFromFile(file)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to load from file")
+		return nil, wrapErr(err, "failed to load from file")
 	}
 
 	return tasklist, nil
@@ -98,7 +96,7 @@ func (tasklist *TaskList) GetTask(id int) (*Task, error) {
 		}
 	}
 
-	return nil, errors.New("task not found")
+	return nil, errTaskNotFound
 }
 
 // LoadFromFile loads a TaskList from io.Reader.
@@ -108,7 +106,7 @@ func (tasklist *TaskList) GetTask(id int) (*Task, error) {
 // Note: This will clear the current TaskList and overwrite it's contents with whatever is in *os.File.
 func (tasklist *TaskList) LoadFromFile(file io.Reader) error {
 	if file == nil {
-		return errors.New("nil io.Reader")
+		return errNilReader
 	}
 
 	*tasklist = []Task{} // Empty task list
@@ -135,7 +133,7 @@ func (tasklist *TaskList) LoadFromFile(file io.Reader) error {
 		taskID++
 	}
 
-	return errors.Wrap(scanner.Err(), "failed to load from file")
+	return wrapErr(scanner.Err(), "failed to load from file")
 }
 
 // LoadFromPath loads a TaskList from a file (most likely called "todo.txt").
@@ -145,7 +143,7 @@ func (tasklist *TaskList) LoadFromPath(filename string) error {
 	//nolint:gosec // filename is provided by user, but LoadFromPath is a public API for loading todo.txt files
 	file, err := os.Open(filename)
 	if err != nil {
-		return errors.Wrap(err, "failed to open file: "+filename)
+		return wrapErr(err, "failed to open file: %s", filename)
 	}
 
 	defer func() { _ = file.Close() }()
@@ -170,7 +168,7 @@ func (tasklist *TaskList) RemoveTask(task Task) error {
 	}
 
 	if !found {
-		return errors.New("task not found")
+		return errTaskNotFound
 	}
 
 	*tasklist = newList
@@ -194,7 +192,7 @@ func (tasklist *TaskList) RemoveTaskByID(taskID int) error {
 	}
 
 	if !found {
-		return errors.New("task not found")
+		return errTaskNotFound
 	}
 
 	*tasklist = newList
@@ -227,10 +225,10 @@ func (tasklist *TaskList) WriteToFile(file *os.File) error {
 
 	_, err := writer.WriteString(tasklist.String())
 	if err != nil {
-		return errors.Wrap(err, "failed to write string to buffer")
+		return wrapErr(err, "failed to write string to buffer")
 	}
 
-	return errors.Wrap(writer.Flush(),
+	return wrapErr(writer.Flush(),
 		"failed write buffered data to the underlying io.Writer")
 }
 
@@ -239,8 +237,8 @@ func (tasklist *TaskList) WriteToFile(file *os.File) error {
 func (tasklist *TaskList) WriteToPath(filename string) error {
 	const privateFileMode = 0o600
 
-	return errors.Wrap(
+	return wrapErr(
 		os.WriteFile(filename, []byte(tasklist.String()), privateFileMode),
-		"failed to save task list to the path: "+filename,
+		"failed to save task list to the path: %s", filename,
 	)
 }

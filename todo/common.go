@@ -6,8 +6,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"github.com/pkg/errors"
 )
 
 // ============================================================================
@@ -181,7 +179,7 @@ func parseAdditionalTags(txtOrig string, task *Task) error {
 		if key == "due" {
 			date, err := parseTime(value)
 			if err != nil {
-				return errors.Wrap(err, "failed to parse time of due date")
+				return wrapErr(err, "failed to parse time of due date")
 			}
 
 			task.DueDate = date
@@ -209,7 +207,7 @@ func parseCompleted(txtOrig string, task *Task) error {
 	if completedDateRx.MatchString(txtOrig) {
 		date, err := parseTime(completedDateRx.FindStringSubmatch(txtOrig)[1])
 		if err != nil {
-			return errors.Wrap(err, "failed to parse completed date")
+			return wrapErr(err, "failed to parse completed date")
 		}
 
 		task.CompletedDate = date
@@ -227,7 +225,7 @@ func parseCompleted(txtOrig string, task *Task) error {
 func parseCreatedDate(txtOrig string, task *Task) error {
 	date, err := parseTime(createdDateRx.FindStringSubmatch(txtOrig)[2])
 	if err != nil {
-		return errors.Wrap(err, "failed to parse time of created date")
+		return wrapErr(err, "failed to parse time of created date")
 	}
 
 	task.CreatedDate = date
@@ -245,7 +243,7 @@ func parsePriority(txtOrig string, task *Task) {
 func parseTime(s string) (time.Time, error) {
 	parsed, err := time.ParseInLocation(DateLayout, s, time.Local)
 	if err != nil {
-		return time.Time{}, errors.Wrap(err, "failed to parse time")
+		return time.Time{}, wrapErr(err, "failed to parse time")
 	}
 
 	return parsed, nil
