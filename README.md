@@ -20,6 +20,11 @@
 > - v1.3.0 fixes a bug that reordered task text or inline tags when a task's status changed ([#21](https://github.com/KEINOS/go-todotxt/issues/21)).
 > - See the [v1.3.0 release notes](CHANGELOG.md#v130) for the new API and the change to file permissions.
 
+## Requirements
+
+- Go 1.22 or later
+- Even tough the tests uses [Testify](https://github.com/stretchr/testify), the library itself uses only the Go standard library
+
 ## Usage
 
 ```sh
@@ -135,8 +140,8 @@ func ExampleTaskList_CustomSort() {
 
 Contributions are welcome. The unit tests can help you verify your changes.
 
-- Pull request target:
-  - `main` ([Draft PR](https://github.blog/2019-02-14-introducing-draft-pull-requests/) is recommended)
+- Branch to Pull request: `main`
+  - Do not PR to `original` branch. The `original` branch preserves a copy of the [upstream repository](https://github.com/1set/todotxt) for reference and upstream contributions.
 - [Open an issue](https://github.com/KEINOS/go-todotxt/issues)
   - Include a minimal reproducible example if possible so we can diagnose the issue faster.
 - [CI](https://en.wikipedia.org/wiki/Continuous_integration)/[CD](https://en.wikipedia.org/wiki/Continuous_delivery):
@@ -145,15 +150,12 @@ Contributions are welcome. The unit tests can help you verify your changes.
     - Unit tests on Linux, macOS, and Windows
     - Static analysis with [golangci-lint](https://golangci-lint.run/).
       - Configuration: [.golangci.yml](./.golangci.yml)
-  - To **run the checks locally**, use the [Makefile](./Makefile) with Docker and Docker Compose.
+  - To **run the checks locally**, install Go 1.22 or later, a C compiler for race detection, and [golangci-lint](https://golangci-lint.run/). The [Makefile](./Makefile) tests both the pinned minimum toolchain and your installed Go version.
 
     ```bash
     # Runs unit tests on Go 1.22 to latest and `golangci-lint` check.
     make test
     ```
-
-> [!WARNING]
-> Open pull requests against `main`. The `original` branch preserves a copy of the [upstream repository](https://github.com/1set/todotxt) for reference and upstream contributions.
 
 ## Build status
 

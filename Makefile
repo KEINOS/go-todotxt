@@ -1,40 +1,38 @@
-SHELL=bash
+GO_VER_MIN := 1.22
+GO_VER_MIN_PATCH := 12
+GO_TOOLCHAIN_MIN := go$(GO_VER_MIN).$(GO_VER_MIN_PATCH)
+GO ?= go
+GOLANGCI_LINT ?= golangci-lint
+GOVULNCHECK ?= govulncheck
+
+# Go 1.22's internal linker does not write the LC_UUID required by modern macOS.
+ifeq ($(shell uname -s),Darwin)
+GO_TEST_MIN_LDFLAGS := -ldflags=-linkmode=external
+endif
+
+.PHONY: test test_min test_latest lint update_mod clean vuln
 
 test: test_min test_latest lint
 
-test_pull:
-	@docker pull alpine:latest
-	@docker pull golang:1.22-alpine
-	@docker pull golang:alpine
-	@docker pull golangci/golangci-lint:latest
-	docker compose --file ./.github/docker-compose.yml pull
-
-test_build: test_pull
-	docker compose --file ./.github/docker-compose.yml build --no-cache
-
 test_min:
-	@echo -n "* Running unit test on go 1.22 ... "
-	@docker compose --file ./.github/docker-compose.yml run --rm min
+	@echo "* Running unit tests with $(GO_TOOLCHAIN_MIN)"
+	GOTOOLCHAIN=$(GO_TOOLCHAIN_MIN) $(GO) test -mod=readonly -race $(GO_TEST_MIN_LDFLAGS) ./...
+
+# CI installs the latest stable Go before calling this target.
 test_latest:
-	@echo -n "* Running unit test on latest go ... "
-	@docker compose --file ./.github/docker-compose.yml run --rm latest
+	GOTOOLCHAIN=local $(GO) version
+	GOTOOLCHAIN=local $(GO) test -mod=readonly -race ./...
 
 lint:
-	@echo -n "* Running golangci-lint ... "
-	@docker compose --file ./.github/docker-compose.yml run --rm lint && \
-	echo "ok"
+	$(GOLANGCI_LINT) run ./...
 
 update_mod:
-	@echo "* Updating go.mod ... "
-	@docker compose --file ./.github/docker-compose.yml run --rm tidy
+	GOTOOLCHAIN=$(GO_TOOLCHAIN_MIN) $(GO) get -u -t ./...
+	GOTOOLCHAIN=$(GO_TOOLCHAIN_MIN) $(GO) mod tidy -go=$(GO_VER_MIN)
+	$(MAKE) test_min
 
 clean:
-	@echo '! Cleaning up all docker images, containers, and networks (runs `docker system prune -a`)'
-	@read -p "Are you sure?(press y or n) " -n 1 -r; \
-	if [[ $$REPLY =~ ^[Yy] ]]; \
-	then \
-		echo ' ... Cleaning up ...'; \
-		docker system prune -af && \
-		echo 'Done! Run `make test_pull` to pull all images again'; \
-	fi; \
-	echo;
+	$(GO) clean ./...
+
+vuln:
+	$(GOVULNCHECK) -test ./...

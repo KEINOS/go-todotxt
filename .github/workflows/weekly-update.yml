@@ -27,7 +27,11 @@ jobs:
       packages: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4.4.0
+        uses: actions/checkout@v7.0.1
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: stable
       - name: Update go.mod and go.sum on minimum supported Go env and run unit tests
         run: |
           make update_mod
